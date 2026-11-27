@@ -48,6 +48,25 @@ function spelGoed(spel) {
   tik(spel, ...spel.toestand().woord.klanken);
 }
 
+// Play the current woord in one of three ways and move on:
+// 'goed' (right first time), 'tweede-keer-goed' (a fout, right on the second try)
+// or 'twee-keer-fout' (a fout, wrong twice, so the correct woord is shown).
+// Works for 3-klank woorden with distinct klanken.
+function speelWoord(spel, manier) {
+  const klanken = spel.toestand().woord.klanken;
+  const omgekeerd = [...klanken].reverse();
+  if (manier === 'goed') {
+    tik(spel, ...klanken);
+  } else {
+    tik(spel, ...omgekeerd);
+    spel.drukOk();
+    if (manier === 'tweede-keer-goed') tik(spel, klanken[0], klanken[2]);
+    else tik(spel, omgekeerd[0], omgekeerd[2]);
+  }
+  spel.drukOk();
+  spel.volgendWoord();
+}
+
 test('a ronde has 8 different woorden from the chosen level', () => {
   const spel = nieuwSpel();
   spel.startRonde(1);
@@ -153,21 +172,10 @@ test('a woord is a fout when its first ✓ was wrong, even if the second try is 
   const spel = spelMet('kat', 'vis', 'bal');
   const fouten = [];
   for (const manier of ['goed', 'tweede-keer-goed', 'twee-keer-fout']) {
-    const woord = spel.toestand().woord;
-    const omgekeerd = [...woord.klanken].reverse();
-    if (manier === 'goed') {
-      tik(spel, ...woord.klanken);
-    } else {
-      fouten.push(woord.tekst);
-      tik(spel, ...omgekeerd);
-      spel.drukOk();
-      if (manier === 'tweede-keer-goed') tik(spel, woord.klanken[0], woord.klanken[2]);
-      else tik(spel, omgekeerd[0], omgekeerd[2]);
-    }
-    spel.drukOk();
-    spel.volgendWoord();
+    if (manier !== 'goed') fouten.push(spel.toestand().woord.tekst);
+    speelWoord(spel, manier);
   }
-  assert.equal(spel.toestand().fase, 'klaar');
+  while (spel.toestand().fase === 'woord') speelWoord(spel, 'goed'); // the herhaalstapel
   assert.deepEqual(spel.toestand().fouten, fouten);
 });
 
@@ -198,4 +206,51 @@ test('tegels show the woord\'s klanken, shuffled so they never start in the righ
       spel.volgendWoord();
     }
   }
+});
+
+test("after the woorden, the herhaalstapel replays exactly this ronde's fouten", () => {
+  const spel = spelMet('kat', 'vis', 'bal', 'pen');
+  const fouten = [];
+  for (const manier of ['tweede-keer-goed', 'goed', 'twee-keer-fout', 'goed']) {
+    if (manier !== 'goed') fouten.push(spel.toestand().woord.tekst);
+    speelWoord(spel, manier);
+  }
+
+  const herhaald = [];
+  while (spel.toestand().fase === 'woord') {
+    assert.equal(spel.toestand().inHerhaalstapel, true);
+    herhaald.push(spel.toestand().woord.tekst);
+    speelWoord(spel, 'goed');
+  }
+  assert.deepEqual(herhaald, fouten);
+  assert.equal(spel.toestand().fase, 'klaar');
+});
+
+test('the herhaalstapel is played once, even when its woorden go wrong again', () => {
+  const spel = spelMet('kat', 'vis');
+  const eerste = spel.toestand().woord.tekst;
+  speelWoord(spel, 'twee-keer-fout');
+  speelWoord(spel, 'goed');
+
+  assert.equal(spel.toestand().inHerhaalstapel, true);
+  assert.equal(spel.toestand().woord.tekst, eerste);
+  // The second-try rule also applies here: marked and sent back, then shown.
+  const omgekeerd = [...spel.toestand().woord.klanken].reverse();
+  tik(spel, ...omgekeerd);
+  assert.deepEqual(spel.drukOk().verkeerdeVakjes, [0, 2]);
+  assert.deepEqual(vakjesKlanken(spel), [null, omgekeerd[1], null]);
+  tik(spel, omgekeerd[0], omgekeerd[2]);
+  assert.equal(spel.drukOk().uitkomst, 'voorgedaan');
+  spel.volgendWoord();
+
+  assert.equal(spel.toestand().fase, 'klaar');
+  assert.deepEqual(spel.toestand().fouten, [eerste]);
+});
+
+test('a ronde without fouten ends right after its woorden, with no herhaalstapel', () => {
+  const spel = spelMet('kat', 'vis', 'bal');
+  assert.equal(spel.toestand().inHerhaalstapel, false);
+  for (let i = 0; i < 3; i++) speelWoord(spel, 'goed');
+  assert.equal(spel.toestand().fase, 'klaar');
+  assert.deepEqual(spel.toestand().fouten, []);
 });

@@ -31,7 +31,9 @@
   }
 
   function tekenWoord(t) {
-    const voortgang = maak('div', 'voortgang');
+    // In the herhaalstapel the dots turn blue and get a ↻ in front: the extra part of the ronde.
+    const voortgang = maak('div', t.inHerhaalstapel ? 'voortgang herhaal' : 'voortgang');
+    if (t.inHerhaalstapel) voortgang.append(maak('span', 'herhaal-teken', { textContent: '↻' }));
     for (let i = 1; i <= t.aantalWoorden; i++) {
       const klasse = i < t.positie ? 'stip klaar' : i === t.positie ? 'stip nu' : 'stip';
       voortgang.append(maak('span', klasse));

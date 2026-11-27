@@ -26,8 +26,17 @@
       return level;
     }
 
+    // The woorden being played now: the ronde's own woorden, then the herhaalstapel.
+    function reeks() {
+      return ronde.inHerhaalstapel ? ronde.herhaalstapel : ronde.woorden;
+    }
+
     function huidigWoord() {
-      return ronde.woorden[ronde.index];
+      return reeks()[ronde.index];
+    }
+
+    function reeksOp() {
+      return ronde.index >= reeks().length;
     }
 
     // Tegel ids are stable labels, not positions: look tegels up by id.
@@ -74,6 +83,8 @@
         level: levelNummer,
         woorden: schud(level.woorden, random).slice(0, WOORDEN_PER_RONDE),
         index: 0,
+        inHerhaalstapel: false,
+        herhaalstapel: [],
         fouten: [],
         tegels: [],
         vakjes: [],
@@ -110,7 +121,8 @@
       }
       ronde.mislukteOks++;
       if (ronde.mislukteOks === 1) {
-        ronde.fouten.push(woord.woord);
+        // Only first attempts in the ronde's own woorden count; the herhaalstapel is practice.
+        if (!ronde.inHerhaalstapel) ronde.fouten.push(woord);
         for (const i of verkeerdeVakjes) ronde.vakjes[i] = null;
         return { uitkomst: 'opnieuw', verkeerdeVakjes };
       }
@@ -121,20 +133,27 @@
     function volgendWoord() {
       if (!woordAf()) return;
       ronde.index++;
-      if (ronde.index < ronde.woorden.length) zetWoordKlaar();
+      if (reeksOp() && !ronde.inHerhaalstapel && ronde.fouten.length > 0) {
+        // The herhaalstapel: this ronde's fouten, played exactly once.
+        ronde.inHerhaalstapel = true;
+        ronde.herhaalstapel = ronde.fouten.slice();
+        ronde.index = 0;
+      }
+      if (!reeksOp()) zetWoordKlaar();
     }
 
     function toestand() {
       if (!ronde) return { fase: 'geen-ronde' };
-      if (ronde.index >= ronde.woorden.length) {
-        return { fase: 'klaar', level: ronde.level, fouten: ronde.fouten.slice() };
+      if (reeksOp()) {
+        return { fase: 'klaar', level: ronde.level, fouten: ronde.fouten.map((w) => w.woord) };
       }
       const woord = huidigWoord();
       return {
         fase: 'woord',
         level: ronde.level,
+        inHerhaalstapel: ronde.inHerhaalstapel,
         positie: ronde.index + 1,
-        aantalWoorden: ronde.woorden.length,
+        aantalWoorden: reeks().length,
         okMogelijk: !woordAf() && allesVol(),
         woordGoed: ronde.woordGoed,
         voorgedaan: ronde.voorgedaan,
