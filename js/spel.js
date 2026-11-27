@@ -7,6 +7,8 @@
   'use strict';
 
   const WOORDEN_PER_RONDE = 8;
+  const AANTAL_LEVELS = 12;
+  const MAX_FOUTEN_OM_DOOR_TE_GAAN = 1;
   const OPSLAG_VERSIE = 1;
 
   // Everything that is saved: all spelers and their progress, as one versioned record.
@@ -72,9 +74,34 @@
     }
 
     function zoekLevel(nummer) {
-      const level = woordenlijst.levels.find((l) => l.level === nummer);
-      if (!level) throw new Error('Onbekend level: ' + nummer);
-      return level;
+      return woordenlijst.levels.find((l) => l.level === nummer);
+    }
+
+    function heeftWoorden(nummer) {
+      const level = zoekLevel(nummer);
+      return Boolean(level && level.woorden.length > 0);
+    }
+
+    // All 12 levels for the chosen speler: which are open, which can be played (have woorden),
+    // and which one the speler has reached.
+    function levels() {
+      const lijst = [];
+      for (let nummer = 1; nummer <= AANTAL_LEVELS; nummer++) {
+        const open = Boolean(speler) && nummer <= speler.hoogsteLevel;
+        lijst.push({ nummer, open, speelbaar: open && heeftWoorden(nummer), bereikt: open && nummer === speler.hoogsteLevel });
+      }
+      return lijst;
+    }
+
+    // At the end of a ronde: with at most 1 fout among the first attempts, the next level opens.
+    // Replaying an easier level never lowers (or skips) how far the speler has come.
+    function ontgrendelVolgendLevel() {
+      if (ronde.fouten.length > MAX_FOUTEN_OM_DOOR_TE_GAAN) return null;
+      const volgende = ronde.level + 1;
+      if (volgende > AANTAL_LEVELS || volgende <= speler.hoogsteLevel) return null;
+      speler.hoogsteLevel = volgende;
+      bewaar();
+      return volgende;
     }
 
     // The woorden being played now: the ronde's own woorden, then the herhaalstapel.
@@ -130,12 +157,15 @@
 
     function startRonde(levelNummer) {
       if (!speler) throw new Error('Kies eerst een speler');
+      if (levelNummer > speler.hoogsteLevel) throw new Error('Level ' + levelNummer + ' is nog op slot');
+      if (!heeftWoorden(levelNummer)) throw new Error('Level ' + levelNummer + ' heeft nog geen woorden');
       const level = zoekLevel(levelNummer);
       ronde = {
         level: levelNummer,
         woorden: schud(level.woorden, random).slice(0, WOORDEN_PER_RONDE),
         index: 0,
         inHerhaalstapel: false,
+        nieuwLevel: null,
         herhaalstapel: [],
         fouten: [],
         tegels: [],
@@ -183,7 +213,7 @@
     }
 
     function volgendWoord() {
-      if (!woordAf()) return;
+      if (reeksOp() || !woordAf()) return;
       ronde.index++;
       if (reeksOp() && !ronde.inHerhaalstapel && ronde.fouten.length > 0) {
         // The herhaalstapel: this ronde's fouten, played exactly once.
@@ -191,13 +221,22 @@
         ronde.herhaalstapel = ronde.fouten.slice();
         ronde.index = 0;
       }
-      if (!reeksOp()) zetWoordKlaar();
+      if (reeksOp()) ronde.nieuwLevel = ontgrendelVolgendLevel();
+      else zetWoordKlaar();
     }
 
     function toestand() {
       if (!ronde) return { fase: 'geen-ronde', speler: spelerInfo() };
       if (reeksOp()) {
-        return { fase: 'klaar', speler: spelerInfo(), level: ronde.level, fouten: ronde.fouten.map((w) => w.woord) };
+        return {
+          fase: 'klaar',
+          speler: spelerInfo(),
+          level: ronde.level,
+          nieuwLevel: ronde.nieuwLevel,
+          // The game continues straight into a newly unlocked level, if it has woorden yet.
+          doorNaarNieuwLevel: Boolean(ronde.nieuwLevel && heeftWoorden(ronde.nieuwLevel)),
+          fouten: ronde.fouten.map((w) => w.woord),
+        };
       }
       const woord = huidigWoord();
       return {
@@ -220,8 +259,8 @@
       return speler && spelerSamenvatting(speler);
     }
 
-    return { spelers, voegSpelerToe, verwijderSpeler, kiesSpeler, startRonde, plaatsTegel, haalTegelTerug, drukOk, volgendWoord, toestand };
+    return { spelers, voegSpelerToe, verwijderSpeler, kiesSpeler, levels, startRonde, plaatsTegel, haalTegelTerug, drukOk, volgendWoord, toestand };
   }
 
-  return { maakSpel, WOORDEN_PER_RONDE };
+  return { maakSpel, WOORDEN_PER_RONDE, AANTAL_LEVELS };
 });

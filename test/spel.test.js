@@ -2,11 +2,11 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { maakSpel } = require('../js/spel.js');
 const { maakGeheugenOpslag } = require('../js/opslag.js');
-const { vasteRandom, testWoordenlijst } = require('./helpers.js');
+const { vasteRandom, testWoordenlijst, kiesNieuweSpeler, tik, speelWoord } = require('./helpers.js');
 
 // A spel with one speler, Sam, already chosen.
 function metSpeler(spel) {
-  spel.kiesSpeler(spel.voegSpelerToe('Sam', 'uil'));
+  kiesNieuweSpeler(spel);
   return spel;
 }
 
@@ -39,14 +39,6 @@ function spelMet(...woorden) {
   return spel;
 }
 
-// Tap free tegels showing these klanken, in this order.
-function tik(spel, ...klanken) {
-  for (const klank of klanken) {
-    const tegel = spel.toestand().tegels.find((t) => t.klank === klank && !t.geplaatst);
-    spel.plaatsTegel(tegel.id);
-  }
-}
-
 function vakjesKlanken(spel) {
   return spel.toestand().vakjes.map((v) => (v ? v.klank : null));
 }
@@ -54,25 +46,6 @@ function vakjesKlanken(spel) {
 // Spell the current woord correctly: tap, for each klank in order, a free tegel showing it.
 function spelGoed(spel) {
   tik(spel, ...spel.toestand().woord.klanken);
-}
-
-// Play the current woord in one of three ways and move on:
-// 'goed' (right first time), 'tweede-keer-goed' (a fout, right on the second try)
-// or 'twee-keer-fout' (a fout, wrong twice, so the correct woord is shown).
-// Works for 3-klank woorden with distinct klanken.
-function speelWoord(spel, manier) {
-  const klanken = spel.toestand().woord.klanken;
-  const omgekeerd = [...klanken].reverse();
-  if (manier === 'goed') {
-    tik(spel, ...klanken);
-  } else {
-    tik(spel, ...omgekeerd);
-    spel.drukOk();
-    if (manier === 'tweede-keer-goed') tik(spel, klanken[0], klanken[2]);
-    else tik(spel, omgekeerd[0], omgekeerd[2]);
-  }
-  spel.drukOk();
-  spel.volgendWoord();
 }
 
 test('a ronde has 8 different woorden from the chosen level', () => {

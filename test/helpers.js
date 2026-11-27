@@ -1,5 +1,5 @@
-// Test helpers: a fixed randomness source and a small test woordenlijst,
-// so every ronde in a test is reproducible and independent of the real data.
+// Test helpers: a fixed randomness source, a small test woordenlijst (so every ronde in a
+// test is reproducible and independent of the real data), and ways to play a woord.
 
 function vasteRandom(seed = 1) {
   // mulberry32: tiny deterministic PRNG returning numbers in [0, 1)
@@ -48,4 +48,38 @@ const testWoordenlijst = {
   ],
 };
 
-module.exports = { vasteRandom, testWoordenlijst };
+// Add a speler (with an animal) and choose them. Returns the speler's id.
+function kiesNieuweSpeler(spel, naam = 'Sam') {
+  const id = spel.voegSpelerToe(naam, 'uil');
+  spel.kiesSpeler(id);
+  return id;
+}
+
+// Tap free tegels showing these klanken, in this order.
+function tik(spel, ...klanken) {
+  for (const klank of klanken) {
+    const tegel = spel.toestand().tegels.find((t) => t.klank === klank && !t.geplaatst);
+    spel.plaatsTegel(tegel.id);
+  }
+}
+
+// Play the current woord in one of three ways and move on:
+// 'goed' (right first time), 'tweede-keer-goed' (a fout, right on the second try)
+// or 'twee-keer-fout' (a fout, wrong twice, so the correct woord is shown).
+// Works for 3-klank woorden with distinct klanken.
+function speelWoord(spel, manier) {
+  const klanken = spel.toestand().woord.klanken;
+  const omgekeerd = [...klanken].reverse();
+  if (manier === 'goed') {
+    tik(spel, ...klanken);
+  } else {
+    tik(spel, ...omgekeerd);
+    spel.drukOk();
+    if (manier === 'tweede-keer-goed') tik(spel, klanken[0], klanken[2]);
+    else tik(spel, omgekeerd[0], omgekeerd[2]);
+  }
+  spel.drukOk();
+  spel.volgendWoord();
+}
+
+module.exports = { vasteRandom, testWoordenlijst, kiesNieuweSpeler, tik, speelWoord };

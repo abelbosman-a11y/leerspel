@@ -275,6 +275,55 @@ button {
   box-shadow: none;
 }
 
+/* --- level choice ----------------------------------------------------- */
+.level-kop {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.level-kop .terug { align-self: center; }
+.kop-dier { width: 56px; height: 56px; }
+.kop-naam { font-size: 28px; font-weight: 700; }
+.levels {
+  flex: 1;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  align-content: center;
+}
+.level {
+  aspect-ratio: 1;
+  border: none;
+  border-radius: 24px;
+  background: var(--tegel);
+  box-shadow: 0 6px 0 var(--tegel-rand);
+  font-size: 44px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.level.dicht { background: var(--uit); box-shadow: 0 6px 0 #bdb4a6; font-size: 34px; }
+.level.leeg { opacity: 0.45; }
+.level.bereikt { outline: 5px solid var(--stip-klaar); outline-offset: 3px; }
+.level.bereikt::after {
+  content: '⭐';
+  position: absolute;
+  top: -12px;
+  right: -8px;
+  font-size: 30px;
+}
+.level:disabled { cursor: default; }
+.level.nieuw-level {
+  width: 110px;
+  animation: huppel 1.2s ease-in-out infinite;
+  outline: 5px solid var(--stip-klaar);
+  outline-offset: 3px;
+}
+
 /* --- new speler ------------------------------------------------------- */
 .terug {
   align-self: flex-start;

@@ -19,7 +19,7 @@
   });
   const scherm = document.getElementById('scherm');
 
-  // Which page is shown: the speler choice, the new-speler form, or the game itself.
+  // Which page is shown: the speler choice, the new-speler form, the level choice, or the game.
   let pagina = 'spelers';
 
   function maak(tag, klasse, eigenschappen = {}) {
@@ -50,9 +50,10 @@
     scherm.classList.remove('goed', 'voorgedaan');
     if (pagina === 'spelers') return tekenSpelers();
     if (pagina === 'nieuw') return tekenNieuweSpeler();
+    if (pagina === 'levels') return tekenLevels();
     const t = spel.toestand();
     if (t.fase === 'woord') tekenWoord(t);
-    else if (t.fase === 'klaar') tekenEinde();
+    else if (t.fase === 'klaar') tekenEinde(t);
   }
 
   // --- start screen: one big button per speler, "+" to add one ---------------
@@ -68,8 +69,7 @@
       bijLangIndrukken(spelerKnop, () => vraagVerwijderen(speler));
       spelerKnop.addEventListener('click', () => {
         spel.kiesSpeler(speler.id);
-        spel.startRonde(1);
-        naar('spel');
+        naar('levels');
       });
       lijst.append(spelerKnop);
     }
@@ -117,6 +117,35 @@
     vraag.append(knoppen);
     laag.append(vraag);
     document.body.append(laag);
+  }
+
+  // --- level choice: 12 tiles, locked ones locked, the reached one marked ----
+
+  function speelLevel(nummer) {
+    spel.startRonde(nummer);
+    naar('spel');
+  }
+
+  function tekenLevels() {
+    const speler = spel.toestand().speler;
+    const kop = maak('div', 'level-kop');
+    kop.append(
+      knop('terug', '←', 'Andere speler', () => naar('spelers')),
+      maak('img', 'kop-dier', { src: dierPlaatje(speler.dier), alt: '', draggable: false }),
+      maak('span', 'kop-naam', { textContent: speler.naam }),
+    );
+    const raster = maak('div', 'levels');
+    for (const level of spel.levels()) {
+      const klassen = ['level'];
+      if (!level.open) klassen.push('dicht');
+      else if (!level.speelbaar) klassen.push('leeg');
+      if (level.bereikt) klassen.push('bereikt');
+      const tegel = knop(klassen.join(' '), level.open ? String(level.nummer) : '🔒', 'Level ' + level.nummer,
+        () => speelLevel(level.nummer));
+      tegel.disabled = !level.speelbaar;
+      raster.append(tegel);
+    }
+    scherm.append(kop, raster);
   }
 
   // --- new speler: type a name, pick an animal ------------------------------
@@ -250,16 +279,17 @@
     setTimeout(() => laag.remove(), 1200);
   }
 
-  function tekenEinde() {
+  // End of a ronde. With a newly unlocked level, ▶ goes straight into it; otherwise ↻ plays again.
+  function tekenEinde(t) {
     const einde = maak('div', 'einde');
     einde.append(maak('img', 'plaatje', { src: 'img/beloning/feest.png', alt: '', draggable: false }));
+    if (t.nieuwLevel) einde.append(maak('div', 'level nieuw-level', { textContent: String(t.nieuwLevel) }));
     const knoppen = maak('div', 'einde-knoppen');
     knoppen.append(
-      knop('thuis', '🏠', 'Naar huis', () => naar('spelers')),
-      knop('opnieuw', '↻', 'Nog een keer', () => {
-        spel.startRonde(1);
-        teken();
-      }),
+      knop('thuis', '🏠', 'Naar de levels', () => naar('levels')),
+      t.doorNaarNieuwLevel
+        ? knop('opnieuw', '▶', 'Volgend level', () => speelLevel(t.nieuwLevel))
+        : knop('opnieuw', '↻', 'Nog een keer', () => speelLevel(t.level)),
     );
     einde.append(knoppen);
     scherm.append(einde);

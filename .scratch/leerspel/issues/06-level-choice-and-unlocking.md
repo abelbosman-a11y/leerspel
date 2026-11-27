@@ -8,14 +8,14 @@ See `SPEC.md` (user stories 8–11, 39–42; Rules (settled)).
 
 **Blocked by:** 02 (Woordenlijst levels 1–3 and pytest checks), 04 (Herhaalstapel), 05 (Spelers and local storage (opslag))
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Level screen shows 12 levels; locked ones visibly locked; reached level visibly marked; no reading needed
-- [ ] A new speler has level 1 unlocked
-- [ ] Any unlocked level can be chosen
-- [ ] A ronde with at most 1 fout (first attempts of the 8 woorden) unlocks the next level and the game continues into it
-- [ ] A ronde with 2 or more fouten doesn't unlock, and nothing is lost
-- [ ] Herhaalstapel results and second tries don't count towards unlocking
-- [ ] Highest unlocked level is saved per speler and survives a reload
-- [ ] Tests cover: a perfect ronde unlocks; a ronde with 2 fouten doesn't; second tries / herhaalstapel don't count; unlock persists through opslag
-- [ ] Test: two spelers' unlocked levels stay separate (carried over from ticket 05)
+- [x] Level screen shows 12 levels; locked ones visibly locked; reached level visibly marked; no reading needed
+- [x] A new speler has level 1 unlocked
+- [x] Any unlocked level can be chosen
+- [x] A ronde with at most 1 fout (first attempts of the 8 woorden) unlocks the next level and the game continues into it
+- [x] A ronde with 2 or more fouten doesn't unlock, and nothing is lost
+- [x] Herhaalstapel results and second tries don't count towards unlocking
+- [x] Highest unlocked level is saved per speler and survives a reload
+- [x] Tests cover: a perfect ronde unlocks; a ronde with 2 fouten doesn't; second tries / herhaalstapel don't count; unlock persists through opslag
+- [x] Test: two spelers' unlocked levels stay separate (carried over from ticket 05)
