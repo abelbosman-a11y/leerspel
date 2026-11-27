@@ -81,9 +81,23 @@ def test_level_has_enough_woorden_for_a_ronde(nummer):
     assert len(LEVELS[nummer]["woorden"]) >= WOORDEN_PER_RONDE
 
 
-@pytest.mark.parametrize("nummer", VROEGE_LEVELS)
-def test_early_levels_have_no_afleiders(nummer):
-    assert LEVELS[nummer]["afleiders"] == 0
+# Afleiders per level, from the level ladder in SPEC.md: none in levels 1-3, 1 from level 4,
+# 2 from level 9 and 3 in level 12.
+AFLEIDERS_PER_LEVEL = {1: 0, 2: 0, 3: 0, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 2, 10: 2, 11: 2, 12: 3}
+
+
+@pytest.mark.parametrize("nummer", sorted(LEVELS))
+def test_level_has_the_afleiders_of_the_ladder(nummer):
+    assert LEVELS[nummer]["afleiders"] == AFLEIDERS_PER_LEVEL[nummer]
+
+
+@pytest.mark.parametrize("nummer", sorted(n for n in LEVELS if AFLEIDERS_PER_LEVEL[n] > 0))
+def test_level_has_enough_other_klanken_for_its_afleiders(nummer):
+    level = LEVELS[nummer]
+    klanken = {k for woord in level["woorden"] for k in woord["klanken"]}
+    for woord in level["woorden"]:
+        anders = klanken - set(woord["klanken"])
+        assert len(anders) >= level["afleiders"], f"{woord['woord']}: too few other klanken in level {nummer}"
 
 
 @pytest.mark.parametrize("woord", [w for w in ALLE_WOORDEN if w["level"] in KLINKERS_PER_LEVEL], ids=woord_id)

@@ -6,11 +6,11 @@ See `SPEC.md` (user story 26; Rules (settled); Level ladder).
 
 **Blocked by:** 02 (Woordenlijst levels 1–3 and pytest checks)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The number of afleiders is part of each level's data (0 for levels 1–3, 1 for level 4, up to 3 for level 12)
-- [ ] Afleiders are klanken from the same level that don't occur in the woord
-- [ ] Afleiders are shuffled in with the other tegels and look the same
-- [ ] Leftover afleiders don't block ✓ (✓ needs all vakjes filled, not all tegels used)
-- [ ] An afleider placed in a vakje is checked as wrong for that vakje
-- [ ] Tests cover: the right number of afleiders per level; afleiders never occur in the woord; afleiders come from the level's klanken
+- [x] The number of afleiders is part of each level's data (0 for levels 1–3, 1 for level 4, up to 3 for level 12)
+- [x] Afleiders are klanken from the same level that don't occur in the woord
+- [x] Afleiders are shuffled in with the other tegels and look the same
+- [x] Leftover afleiders don't block ✓ (✓ needs all vakjes filled, not all tegels used)
+- [x] An afleider placed in a vakje is checked as wrong for that vakje
+- [x] Tests cover: the right number of afleiders per level; afleiders never occur in the woord; afleiders come from the level's klanken

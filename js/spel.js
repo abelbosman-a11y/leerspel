@@ -188,13 +188,25 @@
       return ronde.tegels.find((t) => t.id === tegelId).klank;
     }
 
+    // Afleiders: klanken from the ronde's level that don't occur in the woord, as many as the
+    // level asks for (fewer only if the level has too few other klanken). An oefenwoord from an
+    // easier level gets the afleiders of the ronde it is played in.
+    function kiesAfleiders(woord) {
+      const kandidaten = ronde.levelKlanken.filter((k) => !woord.klanken.includes(k));
+      return schud(kandidaten, random).slice(0, ronde.aantalAfleiders);
+    }
+
+    // Deal the tegels for the current woord: its klanken plus the afleiders, shuffled so the
+    // woord never already lies there in the right order at the start.
     function zetWoordKlaar() {
       const woord = huidigWoord();
-      const kanAnders = new Set(woord.klanken).size > 1;
+      const tegelKlanken = woord.klanken.concat(kiesAfleiders(woord));
+      const kanAnders = new Set(woord.klanken).size > 1 || tegelKlanken.length > woord.klanken.length;
+      const opVolgorde = (volgorde) => woord.klanken.every((k, i) => volgorde[i] === k);
       let volgorde;
       do {
-        volgorde = schud(woord.klanken, random);
-      } while (kanAnders && volgorde.every((k, i) => k === woord.klanken[i]));
+        volgorde = schud(tegelKlanken, random);
+      } while (kanAnders && opVolgorde(volgorde));
       ronde.tegels = volgorde.map((klank, i) => ({ id: i, klank }));
       ronde.vakjes = woord.klanken.map(() => null);
       ronde.woordGoed = false;
@@ -228,6 +240,8 @@
       const level = zoekLevel(levelNummer);
       ronde = {
         level: levelNummer,
+        levelKlanken: [...new Set(level.woorden.flatMap((w) => w.klanken))],
+        aantalAfleiders: level.afleiders,
         woorden: kiesRondeWoorden(level),
         index: 0,
         inHerhaalstapel: false,
