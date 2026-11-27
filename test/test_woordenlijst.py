@@ -27,14 +27,13 @@ BEKENDE_KLANKEN = ALLE_KLINKERS | MEERLETTER_MEDEKLINKERS | ENKELE_MEDEKLINKERS
 KLINKERS_PER_LEVEL = {1: KORTE_KLINKERS, 2: LANGE_KLINKERS, 3: TWEETEKEN_KLINKERS}
 
 
-def laad_woordenlijst():
-    """The woordenlijst is JSON wrapped in `var WOORDENLIJST = ...;` so the game can load it from file://."""
-    tekst = WOORDENLIJST.read_text(encoding="utf-8")
-    begin, eind = tekst.index("{"), tekst.rindex("}")
-    return json.loads(tekst[begin : eind + 1])
+def lees_data(pad, open_teken, sluit_teken):
+    """Data files are JSON wrapped in `var NAAM = ...;` so the game can load them from file:// (ADR 0001)."""
+    tekst = pad.read_text(encoding="utf-8")
+    return json.loads(tekst[tekst.index(open_teken) : tekst.rindex(sluit_teken) + 1])
 
 
-DATA = laad_woordenlijst()
+DATA = lees_data(WOORDENLIJST, "{", "}")
 LEVELS = {level["level"]: level for level in DATA["levels"]}
 # Every woord, tagged with the number of the level it belongs to.
 ALLE_WOORDEN = [dict(woord, level=level["level"]) for level in DATA["levels"] for woord in level["woorden"]]
@@ -99,3 +98,11 @@ def test_early_levels_only_use_their_klank_pattern(woord):
     for links, rechts in zip(klanken, klanken[1:]):
         assert links in ALLE_KLINKERS or rechts in ALLE_KLINKERS, "no consonant clusters"
     assert not set(klanken) & MEERLETTER_MEDEKLINKERS, "ch/sch/ng/nk come later"
+
+
+def test_every_sticker_has_a_picture_and_appears_once():
+    stickers = lees_data(ROOT / "data" / "stickers.js", "[", "]")
+    assert stickers, "no stickers"
+    assert not dubbele(stickers), f"duplicate stickers: {dubbele(stickers)}"
+    ontbreekt = [s for s in stickers if not (ROOT / "img" / "stickers" / f"{s}.png").is_file()]
+    assert not ontbreekt, f"missing sticker pictures: {ontbreekt}"

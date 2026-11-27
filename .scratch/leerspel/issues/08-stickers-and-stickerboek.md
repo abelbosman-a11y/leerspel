@@ -6,11 +6,11 @@ See `SPEC.md` (user stories 31–32; Implementation Decisions → Rewards).
 
 **Blocked by:** 04 (Herhaalstapel), 05 (Spelers and local storage (opslag))
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Finishing a ronde (after the herhaalstapel, if any) awards exactly one sticker
-- [ ] The end-of-ronde screen shows the new sticker
-- [ ] Each speler has a stickerboek showing all their stickers; no reading needed to use it
-- [ ] Stickers are saved per speler and survive a reload; spelers' stickerboeken are separate
-- [ ] Tests cover: a finished ronde earns a sticker; stickers persist through opslag
-- [ ] Test: two spelers' stickers stay separate, also after a reload (carried over from ticket 05)
+- [x] Finishing a ronde (after the herhaalstapel, if any) awards exactly one sticker
+- [x] The end-of-ronde screen shows the new sticker
+- [x] Each speler has a stickerboek showing all their stickers; no reading needed to use it
+- [x] Stickers are saved per speler and survive a reload; spelers' stickerboeken are separate
+- [x] Tests cover: a finished ronde earns a sticker; stickers persist through opslag
+- [x] Test: two spelers' stickers stay separate, also after a reload (carried over from ticket 05)

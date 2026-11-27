@@ -6,6 +6,7 @@
   const { maakSpel, maakLocalStorageOpslag } = window.Leerspel;
   const WOORD_PLAATJES = 'img/woorden/';
   const DIER_PLAATJES = 'img/dieren/';
+  const STICKER_PLAATJES = 'img/stickers/';
   const DIEREN = ['uil', 'vos', 'leeuw', 'tijger', 'panda', 'konijn', 'hond', 'poes',
     'kikker', 'pinguin', 'eenhoorn', 'koala', 'aap', 'varken', 'hamster', 'beer'];
   const LANG_INDRUKKEN = 700; // ms a speler button must be held to ask for deleting
@@ -14,12 +15,14 @@
 
   const spel = maakSpel({
     woordenlijst: window.WOORDENLIJST,
+    stickers: window.STICKERS,
     opslag: maakLocalStorageOpslag(),
     random: Math.random,
   });
   const scherm = document.getElementById('scherm');
 
-  // Which page is shown: the speler choice, the new-speler form, the level choice, or the game.
+  // Which page is shown: the speler choice, the new-speler form, the level choice,
+  // the stickerboek, or the game.
   let pagina = 'spelers';
 
   function maak(tag, klasse, eigenschappen = {}) {
@@ -31,6 +34,10 @@
 
   function dierPlaatje(dier) {
     return DIER_PLAATJES + dier + '.png';
+  }
+
+  function stickerPlaatje(sticker) {
+    return STICKER_PLAATJES + sticker + '.png';
   }
 
   function knop(klasse, tekst, label, bijTik) {
@@ -51,6 +58,7 @@
     if (pagina === 'spelers') return tekenSpelers();
     if (pagina === 'nieuw') return tekenNieuweSpeler();
     if (pagina === 'levels') return tekenLevels();
+    if (pagina === 'stickerboek') return tekenStickerboek();
     const t = spel.toestand();
     if (t.fase === 'woord') tekenWoord(t);
     else if (t.fase === 'klaar') tekenEinde(t);
@@ -126,14 +134,21 @@
     naar('spel');
   }
 
-  function tekenLevels() {
+  // The top of a speler's own pages: ← back, their animal and name, and maybe more buttons.
+  function spelerKop(terugLabel, terugNaar, ...extra) {
     const speler = spel.toestand().speler;
     const kop = maak('div', 'level-kop');
     kop.append(
-      knop('terug', '←', 'Andere speler', () => naar('spelers')),
+      knop('terug', '←', terugLabel, () => naar(terugNaar)),
       maak('img', 'kop-dier', { src: dierPlaatje(speler.dier), alt: '', draggable: false }),
       maak('span', 'kop-naam', { textContent: speler.naam }),
+      ...extra,
     );
+    return kop;
+  }
+
+  function tekenLevels() {
+    const kop = spelerKop('Andere speler', 'spelers', knop('boek-knop', '📖', 'Stickerboek', () => naar('stickerboek')));
     const raster = maak('div', 'levels');
     for (const level of spel.levels()) {
       const klassen = ['level'];
@@ -146,6 +161,20 @@
       raster.append(tegel);
     }
     scherm.append(kop, raster);
+  }
+
+  // --- stickerboek: collected stickers in colour, the rest still to collect ---
+
+  function tekenStickerboek() {
+    const kop = spelerKop('Terug', 'levels');
+    const boek = maak('div', 'stickerboek');
+    for (const { sticker, aantal } of spel.stickerboek()) {
+      const vak = maak('div', aantal ? 'sticker' : 'sticker nog-niet');
+      vak.append(maak('img', '', { src: stickerPlaatje(sticker), alt: '', draggable: false }));
+      if (aantal > 1) vak.append(maak('span', 'aantal', { textContent: '×' + aantal }));
+      boek.append(vak);
+    }
+    scherm.append(kop, boek);
   }
 
   // --- new speler: type a name, pick an animal ------------------------------
@@ -282,7 +311,10 @@
   // End of a ronde. With a newly unlocked level, ▶ goes straight into it; otherwise ↻ plays again.
   function tekenEinde(t) {
     const einde = maak('div', 'einde');
-    einde.append(maak('img', 'plaatje', { src: 'img/beloning/feest.png', alt: '', draggable: false }));
+    const beloning = t.sticker
+      ? maak('img', 'plaatje nieuwe-sticker', { src: stickerPlaatje(t.sticker), alt: '', draggable: false })
+      : maak('img', 'plaatje', { src: 'img/beloning/feest.png', alt: '', draggable: false });
+    einde.append(beloning);
     if (t.nieuwLevel) einde.append(maak('div', 'level nieuw-level', { textContent: String(t.nieuwLevel) }));
     const knoppen = maak('div', 'einde-knoppen');
     knoppen.append(

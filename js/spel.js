@@ -30,8 +30,8 @@
 
   // Saved per speler: { id, naam, dier, hoogsteLevel, oefenwoorden: [{ spelling, streak }], stickers }.
   // Version 1 has always saved oefenwoorden as [] until oefenwoorden existed, so no migration is needed.
-  function spelerSamenvatting({ id, naam, dier, hoogsteLevel, oefenwoorden }) {
-    return { id, naam, dier, hoogsteLevel, oefenwoorden: oefenwoorden.map((o) => o.spelling) };
+  function spelerSamenvatting({ id, naam, dier, hoogsteLevel, oefenwoorden, stickers }) {
+    return { id, naam, dier, hoogsteLevel, oefenwoorden: oefenwoorden.map((o) => o.spelling), stickers: stickers.slice() };
   }
 
   function schud(lijst, random) {
@@ -43,7 +43,8 @@
     return uit;
   }
 
-  function maakSpel({ woordenlijst, opslag, random }) {
+  // `stickers` lists the sticker pictures a finished ronde can earn.
+  function maakSpel({ woordenlijst, stickers = [], opslag, random }) {
     const opgeslagen = leesOpgeslagen(opslag.laad());
     let speler = null;
     let ronde = null;
@@ -108,6 +109,27 @@
         speler.oefenwoorden = speler.oefenwoorden.filter((o) => o !== record);
       }
       bewaar();
+    }
+
+    // --- stickers: one for every finished ronde, new ones first ----------------
+
+    function geefSticker() {
+      if (stickers.length === 0) return null;
+      const nieuw = stickers.filter((sticker) => !speler.stickers.includes(sticker));
+      const keuze = nieuw.length > 0 ? nieuw : stickers;
+      const sticker = keuze[Math.floor(random() * keuze.length)];
+      speler.stickers.push(sticker);
+      bewaar();
+      return sticker;
+    }
+
+    // The chosen speler's stickerboek: every sticker in the set with how often the speler has it
+    // (0 = still to collect), followed by any saved sticker that is no longer in the set.
+    function stickerboek() {
+      if (!speler) return [];
+      const telling = (sticker) => speler.stickers.filter((s) => s === sticker).length;
+      const oud = [...new Set(speler.stickers)].filter((s) => !stickers.includes(s));
+      return stickers.concat(oud).map((sticker) => ({ sticker, aantal: telling(sticker) }));
     }
 
     // A ronde: first the oldest oefenwoorden (any level, at most MAX_OEFENWOORDEN_PER_RONDE),
@@ -210,6 +232,7 @@
         index: 0,
         inHerhaalstapel: false,
         nieuwLevel: null,
+        sticker: null,
         herhaalstapel: [],
         fouten: [],
         tegels: [],
@@ -270,8 +293,13 @@
         ronde.herhaalstapel = ronde.fouten.slice();
         ronde.index = 0;
       }
-      if (reeksOp()) ronde.nieuwLevel = ontgrendelVolgendLevel();
-      else zetWoordKlaar();
+      if (reeksOp()) {
+        // The ronde is finished (herhaalstapel included): maybe a new level, always a sticker.
+        ronde.nieuwLevel = ontgrendelVolgendLevel();
+        ronde.sticker = geefSticker();
+      } else {
+        zetWoordKlaar();
+      }
     }
 
     function toestand() {
@@ -282,6 +310,7 @@
           speler: spelerInfo(),
           level: ronde.level,
           nieuwLevel: ronde.nieuwLevel,
+          sticker: ronde.sticker,
           // The game continues straight into a newly unlocked level, if it has woorden yet.
           doorNaarNieuwLevel: Boolean(ronde.nieuwLevel && heeftWoorden(ronde.nieuwLevel)),
           fouten: ronde.fouten.map((w) => w.woord),
@@ -308,7 +337,7 @@
       return speler && spelerSamenvatting(speler);
     }
 
-    return { spelers, voegSpelerToe, verwijderSpeler, kiesSpeler, levels, startRonde, plaatsTegel, haalTegelTerug, drukOk, volgendWoord, toestand };
+    return { spelers, voegSpelerToe, verwijderSpeler, kiesSpeler, levels, stickerboek, startRonde, plaatsTegel, haalTegelTerug, drukOk, volgendWoord, toestand };
   }
 
   return { maakSpel, WOORDEN_PER_RONDE, AANTAL_LEVELS };

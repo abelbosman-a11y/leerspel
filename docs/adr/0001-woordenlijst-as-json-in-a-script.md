@@ -1,4 +1,4 @@
-# 0001: The woordenlijst is JSON wrapped in a script
+# 0001: Data files are JSON wrapped in a script
 
 **Status:** accepted (2026-11-27)
 
@@ -8,9 +8,9 @@ The spec says the woordenlijst is "a plain data file, separate from code", and t
 
 ## Decision
 
-`data/woordenlijst.js` contains one statement, `var WOORDENLIJST = { ... };`, whose body is strict JSON (double quotes, no comments, no trailing commas). The page loads it with a plain `<script>` tag.
+Every data file in `data/` contains one statement, `var NAAM = ...;`, whose value is strict JSON (double quotes, no comments, no trailing commas). The page loads it with a plain `<script>` tag. So far: `data/woordenlijst.js` (`var WOORDENLIJST = { ... };`) and `data/stickers.js` (`var STICKERS = [ ... ];`).
 
-Anything else that reads the data (the pytest checks) takes the text from the first `{` to the last `}` and parses it as JSON.
+Anything else that reads the data (the pytest checks) takes the text from the first `{` to the last `}` (or `[` to `]` for a list) and parses it as JSON.
 
 ## Consequences
 
