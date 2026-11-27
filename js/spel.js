@@ -45,6 +45,23 @@
       ronde.tegels = volgorde.map((klank, i) => ({ id: i, klank }));
       ronde.vakjes = woord.klanken.map(() => null);
       ronde.woordGoed = false;
+      ronde.voorgedaan = false;
+      ronde.mislukteOks = 0;
+    }
+
+    // A woord is af (done) when it was spelled right, or shown after the second wrong try.
+    function woordAf() {
+      return ronde.woordGoed || ronde.voorgedaan;
+    }
+
+    // Put the tegels in the vakjes in the right order, to show the correct woord.
+    function doeVoor() {
+      const vrij = ronde.tegels.slice();
+      ronde.vakjes = huidigWoord().klanken.map((klank) => {
+        const tegel = vrij.splice(vrij.findIndex((t) => t.klank === klank), 1)[0];
+        return tegel.id;
+      });
+      ronde.voorgedaan = true;
     }
 
     function allesVol() {
@@ -57,6 +74,7 @@
         level: levelNummer,
         woorden: schud(level.woorden, random).slice(0, WOORDEN_PER_RONDE),
         index: 0,
+        fouten: [],
         tegels: [],
         vakjes: [],
       };
@@ -64,44 +82,62 @@
     }
 
     function plaatsTegel(tegelId) {
-      if (ronde.woordGoed || ronde.vakjes.includes(tegelId)) return;
+      if (woordAf() || ronde.vakjes.includes(tegelId)) return;
       const leeg = ronde.vakjes.indexOf(null);
       if (leeg === -1) return;
       ronde.vakjes[leeg] = tegelId;
     }
 
     function haalTegelTerug(tegelId) {
-      if (ronde.woordGoed) return;
+      if (woordAf()) return;
       const vakje = ronde.vakjes.indexOf(tegelId);
       if (vakje !== -1) ronde.vakjes[vakje] = null;
     }
 
     function drukOk() {
       if (ronde.woordGoed) return { uitkomst: 'goed' };
+      if (ronde.voorgedaan) return { uitkomst: 'voorgedaan' };
       if (!allesVol()) return { uitkomst: 'niet-vol' };
+      // Compare klanken, not tegels: two tegels with the same klank are interchangeable.
       const woord = huidigWoord();
-      const goed = ronde.vakjes.every((id, i) => klankVan(id) === woord.klanken[i]);
-      if (goed) ronde.woordGoed = true;
-      return { uitkomst: goed ? 'goed' : 'fout' };
+      const verkeerdeVakjes = [];
+      ronde.vakjes.forEach((id, i) => {
+        if (klankVan(id) !== woord.klanken[i]) verkeerdeVakjes.push(i);
+      });
+      if (verkeerdeVakjes.length === 0) {
+        ronde.woordGoed = true;
+        return { uitkomst: 'goed' };
+      }
+      ronde.mislukteOks++;
+      if (ronde.mislukteOks === 1) {
+        ronde.fouten.push(woord.woord);
+        for (const i of verkeerdeVakjes) ronde.vakjes[i] = null;
+        return { uitkomst: 'opnieuw', verkeerdeVakjes };
+      }
+      doeVoor();
+      return { uitkomst: 'voorgedaan', verkeerdeVakjes };
     }
 
     function volgendWoord() {
-      if (!ronde.woordGoed) return;
+      if (!woordAf()) return;
       ronde.index++;
       if (ronde.index < ronde.woorden.length) zetWoordKlaar();
     }
 
     function toestand() {
       if (!ronde) return { fase: 'geen-ronde' };
-      if (ronde.index >= ronde.woorden.length) return { fase: 'klaar', level: ronde.level };
+      if (ronde.index >= ronde.woorden.length) {
+        return { fase: 'klaar', level: ronde.level, fouten: ronde.fouten.slice() };
+      }
       const woord = huidigWoord();
       return {
         fase: 'woord',
         level: ronde.level,
         positie: ronde.index + 1,
         aantalWoorden: ronde.woorden.length,
-        okMogelijk: !ronde.woordGoed && allesVol(),
+        okMogelijk: !woordAf() && allesVol(),
         woordGoed: ronde.woordGoed,
+        voorgedaan: ronde.voorgedaan,
         woord: { tekst: woord.woord, klanken: woord.klanken.slice(), plaatje: woord.plaatje },
         tegels: ronde.tegels.map((t) => ({ id: t.id, klank: t.klank, geplaatst: ronde.vakjes.includes(t.id) })),
         vakjes: ronde.vakjes.map((id) => (id === null ? null : { tegelId: id, klank: klankVan(id) })),

@@ -140,6 +140,43 @@ button {
   cursor: default;
 }
 
+/* --- a wrong tegel: soft red and a gentle wiggle (no buzzer, no fail) --- */
+.vakje.vol.mis {
+  background: #ffc9bf;
+  border-color: #e8806f;
+  box-shadow: 0 4px 0 #e8806f;
+  animation: wiebel 0.45s ease-in-out;
+}
+@keyframes wiebel {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-6deg); }
+  75% { transform: rotate(6deg); }
+}
+
+/* --- after the second try: the correct woord, shown in a friendly way --- */
+.voorgedaan .vakje.vol {
+  background: #cfe6ff;
+  border-color: #5a9be0;
+  box-shadow: 0 4px 0 #5a9be0;
+  animation: wip 0.6s ease-in-out both;
+}
+.voorgedaan .vakje.vol:nth-child(2) { animation-delay: 0.15s; }
+.voorgedaan .vakje.vol:nth-child(3) { animation-delay: 0.30s; }
+.voorgedaan .vakje.vol:nth-child(4) { animation-delay: 0.45s; }
+.voorgedaan .vakje.vol:nth-child(5) { animation-delay: 0.60s; }
+.voorgedaan .vakje.vol:nth-child(6) { animation-delay: 0.75s; }
+.verder {
+  margin-top: auto;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  border: none;
+  background: #5a9be0;
+  color: white;
+  font-size: 64px;
+  box-shadow: 0 6px 0 #3c78b8;
+}
+
 /* --- happy animation when a woord is right ---------------------------- */
 .goed .plaatje { animation: huppel 0.9s ease-in-out; }
 .goed .vakje.vol {

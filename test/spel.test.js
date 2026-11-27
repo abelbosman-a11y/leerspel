@@ -12,12 +12,40 @@ function nieuwSpel(seed = 1) {
   });
 }
 
-// Spell the current woord correctly: tap, for each klank in order, a free tegel showing it.
-function spelGoed(spel) {
-  for (const klank of spel.toestand().woord.klanken) {
+// A spel whose only level holds exactly these woorden, e.g. spelMet('kat') or spelMet(['p','o','p']).
+function spelMet(...woorden) {
+  const lijst = {
+    levels: [
+      {
+        level: 1,
+        afleiders: 0,
+        woorden: woorden.map((klanken) => {
+          klanken = Array.isArray(klanken) ? klanken : klanken.split('');
+          return { woord: klanken.join(''), klanken, plaatje: 'x.png' };
+        }),
+      },
+    ],
+  };
+  const spel = maakSpel({ woordenlijst: lijst, opslag: maakGeheugenOpslag(), random: vasteRandom(1) });
+  spel.startRonde(1);
+  return spel;
+}
+
+// Tap free tegels showing these klanken, in this order.
+function tik(spel, ...klanken) {
+  for (const klank of klanken) {
     const tegel = spel.toestand().tegels.find((t) => t.klank === klank && !t.geplaatst);
     spel.plaatsTegel(tegel.id);
   }
+}
+
+function vakjesKlanken(spel) {
+  return spel.toestand().vakjes.map((v) => (v ? v.klank : null));
+}
+
+// Spell the current woord correctly: tap, for each klank in order, a free tegel showing it.
+function spelGoed(spel) {
+  tik(spel, ...spel.toestand().woord.klanken);
 }
 
 test('a ronde has 8 different woorden from the chosen level', () => {
@@ -86,6 +114,73 @@ test('a correct woord is accepted and only then can the ronde move on', () => {
   spel.volgendWoord();
   assert.notEqual(spel.toestand().woord.tekst, eerste);
   assert.equal(spel.toestand().positie, 2);
+});
+
+test('a wrong first ✓ marks the wrong vakjes, sends those tegels back and keeps the right ones', () => {
+  const spel = spelMet('kat');
+  tik(spel, 't', 'a', 'k');
+
+  const antwoord = spel.drukOk();
+
+  assert.equal(antwoord.uitkomst, 'opnieuw');
+  assert.deepEqual(antwoord.verkeerdeVakjes, [0, 2]);
+  assert.deepEqual(vakjesKlanken(spel), [null, 'a', null]);
+  const vrij = spel.toestand().tegels.filter((t) => !t.geplaatst).map((t) => t.klank).sort();
+  assert.deepEqual(vrij, ['k', 't']);
+
+  tik(spel, 'k', 't');
+  assert.equal(spel.drukOk().uitkomst, 'goed');
+});
+
+test('a second wrong ✓ shows the correct woord, and then the game moves on', () => {
+  const spel = spelMet('kat', 'vis');
+  const eerste = spel.toestand().woord.tekst;
+  const fout = eerste === 'kat' ? ['t', 'a', 'k'] : ['s', 'i', 'v'];
+  tik(spel, ...fout);
+  spel.drukOk();
+  tik(spel, fout[0], fout[2]); // same mistake again
+
+  assert.equal(spel.drukOk().uitkomst, 'voorgedaan');
+  assert.deepEqual(vakjesKlanken(spel), spel.toestand().woord.klanken);
+  assert.equal(spel.toestand().voorgedaan, true);
+  assert.equal(spel.toestand().okMogelijk, false);
+
+  spel.volgendWoord();
+  assert.notEqual(spel.toestand().woord.tekst, eerste);
+});
+
+test('a woord is a fout when its first ✓ was wrong, even if the second try is right', () => {
+  const spel = spelMet('kat', 'vis', 'bal');
+  const fouten = [];
+  for (const manier of ['goed', 'tweede-keer-goed', 'twee-keer-fout']) {
+    const woord = spel.toestand().woord;
+    const omgekeerd = [...woord.klanken].reverse();
+    if (manier === 'goed') {
+      tik(spel, ...woord.klanken);
+    } else {
+      fouten.push(woord.tekst);
+      tik(spel, ...omgekeerd);
+      spel.drukOk();
+      if (manier === 'tweede-keer-goed') tik(spel, woord.klanken[0], woord.klanken[2]);
+      else tik(spel, omgekeerd[0], omgekeerd[2]);
+    }
+    spel.drukOk();
+    spel.volgendWoord();
+  }
+  assert.equal(spel.toestand().fase, 'klaar');
+  assert.deepEqual(spel.toestand().fouten, fouten);
+});
+
+test('identical klanken are interchangeable: either p tegel fits either p vakje', () => {
+  for (const volgorde of [[0, 1], [1, 0]]) {
+    const spel = spelMet('pop');
+    const pTegels = spel.toestand().tegels.filter((t) => t.klank === 'p');
+    const o = spel.toestand().tegels.find((t) => t.klank === 'o');
+    spel.plaatsTegel(pTegels[volgorde[0]].id);
+    spel.plaatsTegel(o.id);
+    spel.plaatsTegel(pTegels[volgorde[1]].id);
+    assert.equal(spel.drukOk().uitkomst, 'goed');
+  }
 });
 
 test('tegels show the woord\'s klanken, shuffled so they never start in the right order', () => {

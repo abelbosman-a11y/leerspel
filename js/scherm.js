@@ -6,6 +6,7 @@
   const { maakSpel, maakGeheugenOpslag } = window.Leerspel;
   const WOORD_PLAATJES = 'img/woorden/';
   const PAUZE_NA_GOED = 1400; // ms the happy animation shows before the next woord
+  const PAUZE_NA_MIS = 900; // ms wrong tegels stay marked before they go back
 
   const spel = maakSpel({
     woordenlijst: window.WOORDENLIJST,
@@ -24,7 +25,7 @@
   function teken() {
     const t = spel.toestand();
     scherm.replaceChildren();
-    scherm.classList.remove('goed');
+    scherm.classList.remove('goed', 'voorgedaan');
     if (t.fase === 'woord') tekenWoord(t);
     else if (t.fase === 'klaar') tekenEinde();
   }
@@ -41,7 +42,7 @@
     const vakjes = maak('div', 'vakjes');
     for (const vakje of t.vakjes) {
       if (vakje) {
-        const knop = maak('button', 'vakje vol', { textContent: vakje.klank, type: 'button' });
+        const knop = maak('button', 'vakje vol', { textContent: vakje.klank, type: 'button', disabled: t.voorgedaan });
         knop.addEventListener('click', () => {
           spel.haalTegelTerug(vakje.tegelId);
           teken();
@@ -57,7 +58,7 @@
       const knop = maak('button', tegel.geplaatst ? 'tegel weg' : 'tegel', {
         textContent: tegel.klank,
         type: 'button',
-        disabled: tegel.geplaatst,
+        disabled: tegel.geplaatst || t.voorgedaan,
       });
       knop.addEventListener('click', () => {
         spel.plaatsTegel(tegel.id);
@@ -66,15 +67,41 @@
       tegels.append(knop);
     }
 
+    scherm.append(voortgang, plaatje, vakjes, tegels, t.voorgedaan ? verderKnop() : okKnop(t));
+    if (t.voorgedaan) scherm.classList.add('voorgedaan');
+  }
+
+  function okKnop(t) {
     const ok = maak('button', 'ok', { textContent: '✓', type: 'button', disabled: !t.okMogelijk });
     ok.setAttribute('aria-label', 'Klaar');
     ok.addEventListener('click', () => {
-      const { uitkomst } = spel.drukOk();
-      if (uitkomst === 'goed') vier();
-      // A wrong woord gets its own feedback in a later version (second try).
+      const antwoord = spel.drukOk();
+      if (antwoord.uitkomst === 'goed') vier();
+      else if (antwoord.uitkomst === 'opnieuw' || antwoord.uitkomst === 'voorgedaan') {
+        markeerEnWacht(antwoord.verkeerdeVakjes);
+      }
     });
+    return ok;
+  }
 
-    scherm.append(voortgang, plaatje, vakjes, tegels, ok);
+  // After the correct woord was shown: the speler taps → to go on.
+  function verderKnop() {
+    const verder = maak('button', 'verder', { textContent: '→', type: 'button' });
+    verder.setAttribute('aria-label', 'Verder');
+    verder.addEventListener('click', () => {
+      spel.volgendWoord();
+      teken();
+    });
+    return verder;
+  }
+
+  // Mark the wrong vakjes for a moment, then redraw: the spel already sent those tegels back
+  // (or, after the second try, filled in the correct woord).
+  function markeerEnWacht(verkeerdeVakjes) {
+    const vakjes = scherm.querySelectorAll('.vakje');
+    for (const i of verkeerdeVakjes) vakjes[i].classList.add('mis');
+    scherm.querySelectorAll('button').forEach((b) => (b.disabled = true));
+    setTimeout(teken, PAUZE_NA_MIS);
   }
 
   function vier() {

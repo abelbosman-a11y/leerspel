@@ -8,12 +8,12 @@ See `SPEC.md` (user stories 18, 21, 23–25; Rules (settled)).
 
 **Blocked by:** 01 (Walking skeleton: play one level-1 ronde)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] A wrong first ✓ marks exactly the wrong vakjes, returns those tegels, and keeps correct tegels in place
-- [ ] The speler can refill and press ✓ again
-- [ ] A wrong second ✓ shows the correct woord in a friendly way, then the game continues to the next woord
-- [ ] A woord is recorded as a fout if (and only if) its first ✓ was wrong, even if the second try is right
-- [ ] Identical klanken are interchangeable when checking
-- [ ] No negative feedback (no buzzer, no score loss, no fail text)
-- [ ] Tests (through the spel module's public interface) cover: wrong vakjes marked, correct ones kept; second-try success still a fout; shown-correct after two wrong tries; interchangeable identical klanken
+- [x] A wrong first ✓ marks exactly the wrong vakjes, returns those tegels, and keeps correct tegels in place
+- [x] The speler can refill and press ✓ again
+- [x] A wrong second ✓ shows the correct woord in a friendly way, then the game continues to the next woord
+- [x] A woord is recorded as a fout if (and only if) its first ✓ was wrong, even if the second try is right
+- [x] Identical klanken are interchangeable when checking
+- [x] No negative feedback (no buzzer, no score loss, no fail text)
+- [x] Tests (through the spel module's public interface) cover: wrong vakjes marked, correct ones kept; second-try success still a fout; shown-correct after two wrong tries; interchangeable identical klanken
