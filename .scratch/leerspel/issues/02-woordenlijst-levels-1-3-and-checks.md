@@ -14,14 +14,14 @@ See `SPEC.md` (user stories 43, 51–53; Implementation Decisions → Level ladd
 
 **Blocked by:** 01 (Walking skeleton: play one level-1 ronde)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Levels 1, 2 and 3 each contain roughly 20–30 woorden matching their level description
-- [ ] Every woord has a bundled picture file that clearly shows that one woord
-- [ ] pytest check: every woord's picture file exists
-- [ ] pytest check: every woord's klanken joined together spell the woord
-- [ ] pytest check: no duplicate woorden
-- [ ] pytest check: every level has at least 8 woorden (enough for a ronde)
-- [ ] pytest check: levels 1–3 only use the klank patterns they allow (3 klanken; the vowel group of that level)
-- [ ] The woordenlijst stays a readable data file, separate from code
-- [ ] All checks pass, and a short note explains how to run them
+- [x] Levels 1, 2 and 3 each contain roughly 20–30 woorden matching their level description
+- [x] Every woord has a bundled picture file that clearly shows that one woord
+- [x] pytest check: every woord's picture file exists
+- [x] pytest check: every woord's klanken joined together spell the woord
+- [x] pytest check: no duplicate woorden
+- [x] pytest check: every level has at least 8 woorden (enough for a ronde)
+- [x] pytest check: levels 1–3 only use the klank patterns they allow (3 klanken; the vowel group of that level)
+- [x] The woordenlijst stays a readable data file, separate from code
+- [x] All checks pass, and a short note explains how to run them

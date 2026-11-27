@@ -15,6 +15,12 @@ The spel module (all game rules) is tested with Node's built-in test runner:
 
 Node is only needed for the tests, not for playing.
 
+The woordenlijst (`data/woordenlijst.js`) is checked with pytest: every woord has a
+picture, its klanken spell the woord, no duplicates, enough woorden per level, and
+the early levels only use their own klank patterns:
+
+    python -m pytest test
+
 ## Credits
 
 - Pictures: [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji), MIT license (`img/LICENSE-fluentui-emoji.txt`).
