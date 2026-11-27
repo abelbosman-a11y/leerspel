@@ -1,0 +1,124 @@
+// Scherm: renders screens from spel state and turns taps into spel actions.
+// Kept thin: every rule lives in the spel module.
+(function () {
+  'use strict';
+
+  const { maakSpel, maakGeheugenOpslag } = window.Leerspel;
+  const WOORD_PLAATJES = 'img/woorden/';
+  const PAUZE_NA_GOED = 1400; // ms the happy animation shows before the next woord
+
+  const spel = maakSpel({
+    woordenlijst: window.WOORDENLIJST,
+    opslag: maakGeheugenOpslag(),
+    random: Math.random,
+  });
+  const scherm = document.getElementById('scherm');
+
+  function maak(tag, klasse, eigenschappen = {}) {
+    const el = document.createElement(tag);
+    if (klasse) el.className = klasse;
+    Object.assign(el, eigenschappen);
+    return el;
+  }
+
+  function teken() {
+    const t = spel.toestand();
+    scherm.replaceChildren();
+    scherm.classList.remove('goed');
+    if (t.fase === 'woord') tekenWoord(t);
+    else if (t.fase === 'klaar') tekenEinde();
+  }
+
+  function tekenWoord(t) {
+    const voortgang = maak('div', 'voortgang');
+    for (let i = 1; i <= t.aantalWoorden; i++) {
+      const klasse = i < t.positie ? 'stip klaar' : i === t.positie ? 'stip nu' : 'stip';
+      voortgang.append(maak('span', klasse));
+    }
+
+    const plaatje = maak('img', 'plaatje', { src: WOORD_PLAATJES + t.woord.plaatje, alt: '', draggable: false });
+
+    const vakjes = maak('div', 'vakjes');
+    for (const vakje of t.vakjes) {
+      if (vakje) {
+        const knop = maak('button', 'vakje vol', { textContent: vakje.klank, type: 'button' });
+        knop.addEventListener('click', () => {
+          spel.haalTegelTerug(vakje.tegelId);
+          teken();
+        });
+        vakjes.append(knop);
+      } else {
+        vakjes.append(maak('div', 'vakje'));
+      }
+    }
+
+    const tegels = maak('div', 'tegels');
+    for (const tegel of t.tegels) {
+      const knop = maak('button', tegel.geplaatst ? 'tegel weg' : 'tegel', {
+        textContent: tegel.klank,
+        type: 'button',
+        disabled: tegel.geplaatst,
+      });
+      knop.addEventListener('click', () => {
+        spel.plaatsTegel(tegel.id);
+        teken();
+      });
+      tegels.append(knop);
+    }
+
+    const ok = maak('button', 'ok', { textContent: '✓', type: 'button', disabled: !t.okMogelijk });
+    ok.setAttribute('aria-label', 'Klaar');
+    ok.addEventListener('click', () => {
+      const { uitkomst } = spel.drukOk();
+      if (uitkomst === 'goed') vier();
+      // A wrong woord gets its own feedback in a later version (second try).
+    });
+
+    scherm.append(voortgang, plaatje, vakjes, tegels, ok);
+  }
+
+  function vier() {
+    scherm.classList.add('goed');
+    scherm.querySelectorAll('button').forEach((b) => (b.disabled = true));
+    strooiSterren();
+    setTimeout(() => {
+      spel.volgendWoord();
+      teken();
+    }, PAUZE_NA_GOED);
+  }
+
+  function strooiSterren() {
+    const laag = maak('div', 'sterren');
+    const plaatje = scherm.querySelector('.plaatje').getBoundingClientRect();
+    const x = plaatje.left + plaatje.width / 2;
+    const y = plaatje.top + plaatje.height / 2;
+    for (let i = 0; i < 12; i++) {
+      const hoek = (i / 12) * Math.PI * 2;
+      const afstand = 120 + Math.random() * 80;
+      const ster = maak('span', 'ster', { textContent: i % 2 ? '⭐' : '✨' });
+      ster.style.left = x + 'px';
+      ster.style.top = y + 'px';
+      ster.style.setProperty('--dx', Math.cos(hoek) * afstand + 'px');
+      ster.style.setProperty('--dy', Math.sin(hoek) * afstand + 'px');
+      laag.append(ster);
+    }
+    document.body.append(laag);
+    setTimeout(() => laag.remove(), 1200);
+  }
+
+  function tekenEinde() {
+    const einde = maak('div', 'einde');
+    einde.append(maak('img', 'plaatje', { src: 'img/beloning/feest.png', alt: '', draggable: false }));
+    const opnieuw = maak('button', 'opnieuw', { textContent: '↻', type: 'button' });
+    opnieuw.setAttribute('aria-label', 'Nog een keer');
+    opnieuw.addEventListener('click', () => {
+      spel.startRonde(1);
+      teken();
+    });
+    einde.append(opnieuw);
+    scherm.append(einde);
+  }
+
+  spel.startRonde(1);
+  teken();
+})();

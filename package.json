@@ -1,0 +1,8 @@
+{
+  "name": "leerspel",
+  "private": true,
+  "description": "Dutch spelling game for groep 3. Node is only used to run the tests; the game itself needs nothing.",
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\""
+  }
+}
