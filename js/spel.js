@@ -139,7 +139,8 @@
         .map((o) => alleWoorden.get(o.spelling))
         .filter(Boolean)
         .slice(0, MAX_OEFENWOORDEN_PER_RONDE);
-      const nieuw = schud(level.woorden.filter((w) => !oefenWoorden.includes(w)), random);
+      const alGekozen = oefenWoorden.map((w) => w.woord); // by spelling: a woord can be in several levels
+      const nieuw = schud(level.woorden.filter((w) => !alGekozen.includes(w.woord)), random);
       return oefenWoorden.concat(nieuw).slice(0, WOORDEN_PER_RONDE);
     }
 

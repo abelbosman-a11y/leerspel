@@ -122,3 +122,20 @@ test('an oefenwoord that goes wrong again keeps its place in the queue', () => {
   speelRonde(spel, 1, [eerste]); // the oldest goes wrong again
   assert.deepEqual(oefenwoorden(spel), [eerste, tweede]);
 });
+
+test('a woord that is in two levels still appears only once in a ronde', () => {
+  // Level 2 also holds copies of all level-1 woorden, like level 4 reuses woorden from levels 1 to 3.
+  const lijst = woordenlijst();
+  lijst.levels[1].woorden.push(...lijst.levels[0].woorden.map((w) => ({ ...w })));
+  const spel = maakSpel({ woordenlijst: lijst, opslag: maakGeheugenOpslag(), random: vasteRandom(3) });
+  kiesNieuweSpeler(spel);
+  const [fout] = speelRonde(spel, 1, 1).slice(0, 1); // one fout: an oefenwoord, and level 2 opens
+  assert.deepEqual(oefenwoorden(spel), [fout]);
+
+  for (let i = 0; i < 5; i++) {
+    for (const level of [1, 2]) {
+      const ronde = speelRonde(spel, level, [fout]); // keeps it an oefenwoord
+      assert.equal(ronde.filter((w) => w === fout).length, 1, `level ${level}, ronde ${i}: ${ronde}`);
+    }
+  }
+});

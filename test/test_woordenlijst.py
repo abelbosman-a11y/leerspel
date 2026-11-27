@@ -40,6 +40,13 @@ ALLE_WOORDEN = [dict(woord, level=level["level"]) for level in DATA["levels"] fo
 VROEGE_LEVELS = sorted(KLINKERS_PER_LEVEL)
 
 
+def de_enige_klinker(woord):
+    """Checks the woord has one syllable (exactly one klinker) and returns that klinker."""
+    klinkers = [k for k in woord["klanken"] if k in ALLE_KLINKERS]
+    assert len(klinkers) == 1, "one syllable: exactly one klinker"
+    return klinkers[0]
+
+
 def woord_id(woord):
     return f"{woord['level']}:{woord['woord']}"
 
@@ -65,13 +72,24 @@ def test_woord_is_lowercase_and_uses_known_klanken(woord):
     assert not onbekend, f"unknown klanken {onbekend}"
 
 
-def test_no_duplicate_woorden():
-    dubbel = dubbele([woord["woord"] for woord in ALLE_WOORDEN])
+# Level 4 mixes woorden from levels 1-3 again ("levels 1 to 3 mixed"); every other woord is in one level only.
+GEMENGD_LEVEL = 4
+EIGEN_WOORDEN = [w for w in ALLE_WOORDEN if w["level"] != GEMENGD_LEVEL]
+
+
+@pytest.mark.parametrize("nummer", sorted(LEVELS))
+def test_no_woord_twice_in_a_level(nummer):
+    dubbel = dubbele([w["woord"] for w in LEVELS[nummer]["woorden"]])
+    assert not dubbel, f"duplicates in level {nummer}: {dubbel}"
+
+
+def test_no_woord_in_two_levels_except_the_mixed_level():
+    dubbel = dubbele([woord["woord"] for woord in EIGEN_WOORDEN])
     assert not dubbel, f"duplicates: {dubbel}"
 
 
 def test_no_two_woorden_share_a_picture():
-    dubbel = dubbele([woord["plaatje"] for woord in ALLE_WOORDEN])
+    dubbel = dubbele([woord["plaatje"] for woord in EIGEN_WOORDEN])
     assert not dubbel, f"shared pictures: {dubbel}"
 
 
@@ -104,11 +122,10 @@ def test_level_has_enough_other_klanken_for_its_afleiders(nummer):
 def test_early_levels_only_use_their_klank_pattern(woord):
     level = woord["level"]
     klanken = woord["klanken"]
-    klinkers = [k for k in klanken if k in ALLE_KLINKERS]
+    klinker = de_enige_klinker(woord)
 
     assert 2 <= len(klanken) <= 3, "levels 1-3 have short woorden (at most 3 klanken)"
-    assert len(klinkers) == 1, "exactly one klinker"
-    assert klinkers[0] in KLINKERS_PER_LEVEL[level], f"klinker {klinkers[0]} doesn't belong in level {level}"
+    assert klinker in KLINKERS_PER_LEVEL[level], f"klinker {klinker} doesn't belong in level {level}"
     for links, rechts in zip(klanken, klanken[1:]):
         assert links in ALLE_KLINKERS or rechts in ALLE_KLINKERS, "no consonant clusters"
     assert not set(klanken) & MEERLETTER_MEDEKLINKERS, "ch/sch/ng/nk come later"
@@ -120,3 +137,61 @@ def test_every_sticker_has_a_picture_and_appears_once():
     assert not dubbele(stickers), f"duplicate stickers: {dubbele(stickers)}"
     ontbreekt = [s for s in stickers if not (ROOT / "img" / "stickers" / f"{s}.png").is_file()]
     assert not ontbreekt, f"missing sticker pictures: {ontbreekt}"
+
+
+# --- levels 4-8: the klank patterns of the level ladder ------------------------
+
+def delen(klanken):
+    """Split a one-klinker woord into (medeklinkers before, klinker, medeklinkers after)."""
+    i = next(i for i, k in enumerate(klanken) if k in ALLE_KLINKERS)
+    return klanken[:i], klanken[i], klanken[i + 1:]
+
+
+def woorden_van(nummer):
+    return [w for w in ALLE_WOORDEN if w["level"] == nummer]
+
+
+@pytest.mark.parametrize("woord", woorden_van(4), ids=woord_id)
+def test_level_4_mixes_woorden_from_levels_1_to_3(woord):
+    eerder = [w for w in ALLE_WOORDEN if w["level"] in VROEGE_LEVELS and w["woord"] == woord["woord"]]
+    assert eerder, f"{woord['woord']} is not in levels 1-3"
+    assert (eerder[0]["klanken"], eerder[0]["plaatje"]) == (woord["klanken"], woord["plaatje"])
+
+
+def test_level_4_has_woorden_from_each_of_levels_1_to_3():
+    herkomst = {w["level"] for w in ALLE_WOORDEN if w["level"] in VROEGE_LEVELS
+                and w["woord"] in {x["woord"] for x in woorden_van(4)}}
+    assert herkomst == set(VROEGE_LEVELS)
+
+
+def check_zonder_meerletter_medeklinkers(woord):
+    de_enige_klinker(woord)
+    assert not set(woord["klanken"]) & MEERLETTER_MEDEKLINKERS, "ch/sch/ng/nk come in level 8"
+
+
+@pytest.mark.parametrize("woord", woorden_van(5), ids=woord_id)
+def test_level_5_has_a_cluster_at_the_end(woord):
+    check_zonder_meerletter_medeklinkers(woord)
+    voor, _, na = delen(woord["klanken"])
+    assert len(voor) <= 1 and len(na) >= 2
+
+
+@pytest.mark.parametrize("woord", woorden_van(6), ids=woord_id)
+def test_level_6_has_a_cluster_at_the_start(woord):
+    check_zonder_meerletter_medeklinkers(woord)
+    voor, _, na = delen(woord["klanken"])
+    assert len(voor) >= 2 and len(na) <= 1
+
+
+@pytest.mark.parametrize("woord", woorden_van(7), ids=woord_id)
+def test_level_7_has_clusters_and_at_most_5_klanken(woord):
+    check_zonder_meerletter_medeklinkers(woord)
+    voor, _, na = delen(woord["klanken"])
+    assert len(woord["klanken"]) <= 5
+    assert len(voor) >= 2 or len(na) >= 2
+
+
+@pytest.mark.parametrize("woord", woorden_van(8), ids=woord_id)
+def test_level_8_has_sch_ng_nk_or_ch(woord):
+    de_enige_klinker(woord)
+    assert set(woord["klanken"]) & MEERLETTER_MEDEKLINKERS

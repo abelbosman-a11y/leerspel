@@ -14,11 +14,11 @@ See `SPEC.md` (user stories 43, 51–53; Level ladder, Klanken, Pictures).
 
 **Blocked by:** 02 (Woordenlijst levels 1–3 and pytest checks), 10 (Afleiders)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Levels 4–8 each contain roughly 20–30 woorden matching their description
-- [ ] Each woord's picture unambiguously shows that woord
-- [ ] Multi-letter klanken (incl. ch, sch, ng, nk) are single tegels per Veilig Leren Lezen
-- [ ] Afleider counts set per the level ladder
-- [ ] pytest checks pass, including pattern checks for levels 4–8
-- [ ] Levels 4–8 are playable end to end once unlocked
+- [x] Levels 4–8 each contain roughly 20–30 woorden matching their description
+- [x] Each woord's picture unambiguously shows that woord
+- [x] Multi-letter klanken (incl. ch, sch, ng, nk) are single tegels per Veilig Leren Lezen
+- [x] Afleider counts set per the level ladder
+- [x] pytest checks pass, including pattern checks for levels 4–8
+- [x] Levels 4–8 are playable end to end once unlocked
