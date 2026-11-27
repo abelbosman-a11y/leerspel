@@ -18,3 +18,4 @@ See `SPEC.md` (user stories 8–11, 39–42; Rules (settled)).
 - [ ] Herhaalstapel results and second tries don't count towards unlocking
 - [ ] Highest unlocked level is saved per speler and survives a reload
 - [ ] Tests cover: a perfect ronde unlocks; a ronde with 2 fouten doesn't; second tries / herhaalstapel don't count; unlock persists through opslag
+- [ ] Test: two spelers' unlocked levels stay separate (carried over from ticket 05)

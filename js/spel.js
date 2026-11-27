@@ -7,6 +7,26 @@
   'use strict';
 
   const WOORDEN_PER_RONDE = 8;
+  const OPSLAG_VERSIE = 1;
+
+  // Everything that is saved: all spelers and their progress, as one versioned record.
+  function legeOpslag() {
+    return { versie: OPSLAG_VERSIE, volgendId: 1, spelers: [] };
+  }
+
+  // Older versions get migrated here once there are any. An unknown version is refused,
+  // never overwritten, so no speler's progress is lost.
+  function leesOpgeslagen(opgeslagen) {
+    if (opgeslagen === null || opgeslagen === undefined) return legeOpslag();
+    if (opgeslagen.versie !== OPSLAG_VERSIE) {
+      throw new Error('Onbekende opslagversie: ' + opgeslagen.versie);
+    }
+    return opgeslagen;
+  }
+
+  function spelerSamenvatting({ id, naam, dier, hoogsteLevel }) {
+    return { id, naam, dier, hoogsteLevel };
+  }
 
   function schud(lijst, random) {
     const uit = lijst.slice();
@@ -18,7 +38,38 @@
   }
 
   function maakSpel({ woordenlijst, opslag, random }) {
+    const opgeslagen = leesOpgeslagen(opslag.laad());
+    let speler = null;
     let ronde = null;
+
+    function bewaar() {
+      opslag.bewaar(opgeslagen);
+    }
+
+    function spelers() {
+      return opgeslagen.spelers.map(spelerSamenvatting);
+    }
+
+    // Returns the new speler's id, or null without a name or an animal.
+    function voegSpelerToe(naam, dier) {
+      naam = String(naam || '').trim();
+      if (!naam || !dier) return null;
+      const id = opgeslagen.volgendId++;
+      opgeslagen.spelers.push({ id, naam, dier, hoogsteLevel: 1, oefenwoorden: [], stickers: [] });
+      bewaar();
+      return id;
+    }
+
+    function verwijderSpeler(id) {
+      opgeslagen.spelers = opgeslagen.spelers.filter((s) => s.id !== id);
+      if (speler && speler.id === id) speler = null;
+      bewaar();
+    }
+
+    function kiesSpeler(id) {
+      speler = opgeslagen.spelers.find((s) => s.id === id) || null;
+      ronde = null;
+    }
 
     function zoekLevel(nummer) {
       const level = woordenlijst.levels.find((l) => l.level === nummer);
@@ -78,6 +129,7 @@
     }
 
     function startRonde(levelNummer) {
+      if (!speler) throw new Error('Kies eerst een speler');
       const level = zoekLevel(levelNummer);
       ronde = {
         level: levelNummer,
@@ -143,13 +195,14 @@
     }
 
     function toestand() {
-      if (!ronde) return { fase: 'geen-ronde' };
+      if (!ronde) return { fase: 'geen-ronde', speler: spelerInfo() };
       if (reeksOp()) {
-        return { fase: 'klaar', level: ronde.level, fouten: ronde.fouten.map((w) => w.woord) };
+        return { fase: 'klaar', speler: spelerInfo(), level: ronde.level, fouten: ronde.fouten.map((w) => w.woord) };
       }
       const woord = huidigWoord();
       return {
         fase: 'woord',
+        speler: spelerInfo(),
         level: ronde.level,
         inHerhaalstapel: ronde.inHerhaalstapel,
         positie: ronde.index + 1,
@@ -163,7 +216,11 @@
       };
     }
 
-    return { startRonde, plaatsTegel, haalTegelTerug, drukOk, volgendWoord, toestand };
+    function spelerInfo() {
+      return speler && spelerSamenvatting(speler);
+    }
+
+    return { spelers, voegSpelerToe, verwijderSpeler, kiesSpeler, startRonde, plaatsTegel, haalTegelTerug, drukOk, volgendWoord, toestand };
   }
 
   return { maakSpel, WOORDEN_PER_RONDE };

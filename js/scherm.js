@@ -3,17 +3,24 @@
 (function () {
   'use strict';
 
-  const { maakSpel, maakGeheugenOpslag } = window.Leerspel;
+  const { maakSpel, maakLocalStorageOpslag } = window.Leerspel;
   const WOORD_PLAATJES = 'img/woorden/';
+  const DIER_PLAATJES = 'img/dieren/';
+  const DIEREN = ['uil', 'vos', 'leeuw', 'tijger', 'panda', 'konijn', 'hond', 'poes',
+    'kikker', 'pinguin', 'eenhoorn', 'koala', 'aap', 'varken', 'hamster', 'beer'];
+  const LANG_INDRUKKEN = 700; // ms a speler button must be held to ask for deleting
   const PAUZE_NA_GOED = 1400; // ms the happy animation shows before the next woord
   const PAUZE_NA_MIS = 900; // ms wrong tegels stay marked before they go back
 
   const spel = maakSpel({
     woordenlijst: window.WOORDENLIJST,
-    opslag: maakGeheugenOpslag(),
+    opslag: maakLocalStorageOpslag(),
     random: Math.random,
   });
   const scherm = document.getElementById('scherm');
+
+  // Which page is shown: the speler choice, the new-speler form, or the game itself.
+  let pagina = 'spelers';
 
   function maak(tag, klasse, eigenschappen = {}) {
     const el = document.createElement(tag);
@@ -22,12 +29,120 @@
     return el;
   }
 
+  function dierPlaatje(dier) {
+    return DIER_PLAATJES + dier + '.png';
+  }
+
+  function knop(klasse, tekst, label, bijTik) {
+    const el = maak('button', klasse, { textContent: tekst, type: 'button' });
+    if (label) el.setAttribute('aria-label', label);
+    if (bijTik) el.addEventListener('click', bijTik);
+    return el;
+  }
+
+  function naar(nieuwePagina) {
+    pagina = nieuwePagina;
+    teken();
+  }
+
   function teken() {
-    const t = spel.toestand();
     scherm.replaceChildren();
     scherm.classList.remove('goed', 'voorgedaan');
+    if (pagina === 'spelers') return tekenSpelers();
+    if (pagina === 'nieuw') return tekenNieuweSpeler();
+    const t = spel.toestand();
     if (t.fase === 'woord') tekenWoord(t);
     else if (t.fase === 'klaar') tekenEinde();
+  }
+
+  // --- start screen: one big button per speler, "+" to add one ---------------
+
+  function tekenSpelers() {
+    const lijst = maak('div', 'spelers');
+    for (const speler of spel.spelers()) {
+      const spelerKnop = maak('button', 'speler', { type: 'button' });
+      spelerKnop.append(
+        maak('img', '', { src: dierPlaatje(speler.dier), alt: '', draggable: false }),
+        maak('span', 'naam', { textContent: speler.naam }),
+      );
+      bijLangIndrukken(spelerKnop, () => vraagVerwijderen(speler));
+      spelerKnop.addEventListener('click', () => {
+        spel.kiesSpeler(speler.id);
+        spel.startRonde(1);
+        naar('spel');
+      });
+      lijst.append(spelerKnop);
+    }
+    lijst.append(knop('speler nieuw', '+', 'Nieuwe speler', () => naar('nieuw')));
+    scherm.append(lijst);
+  }
+
+  // Calls bijLang when the button is held down; the click that follows is then ignored.
+  function bijLangIndrukken(el, bijLang) {
+    let timer = null;
+    let langGedrukt = false;
+    const stop = () => clearTimeout(timer);
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button > 0) return; // only a finger or the main mouse button
+      langGedrukt = false;
+      timer = setTimeout(() => {
+        langGedrukt = true;
+        bijLang();
+      }, LANG_INDRUKKEN);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((e) => el.addEventListener(e, stop));
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+    el.addEventListener('click', (e) => {
+      if (langGedrukt) e.stopImmediatePropagation();
+    });
+  }
+
+  // Deleting needs a long press and then this confirmation (for the parent, so it has words).
+  function vraagVerwijderen(speler) {
+    const laag = maak('div', 'vraag-laag');
+    const vraag = maak('div', 'vraag');
+    vraag.append(
+      maak('img', '', { src: dierPlaatje(speler.dier), alt: '' }),
+      maak('p', '', { textContent: `${speler.naam} weghalen? Alles van ${speler.naam} is dan weg.` }),
+    );
+    const knoppen = maak('div', 'vraag-knoppen');
+    knoppen.append(
+      knop('nee', 'Nee', null, () => laag.remove()),
+      knop('ja', 'Ja, weghalen', null, () => {
+        spel.verwijderSpeler(speler.id);
+        laag.remove();
+        teken();
+      }),
+    );
+    vraag.append(knoppen);
+    laag.append(vraag);
+    document.body.append(laag);
+  }
+
+  // --- new speler: type a name, pick an animal ------------------------------
+
+  function tekenNieuweSpeler() {
+    let gekozenDier = null;
+    const naam = maak('input', 'naam-invoer', { type: 'text', maxLength: 20, placeholder: 'Naam', autocomplete: 'off' });
+    naam.setAttribute('aria-label', 'Naam');
+    const dieren = maak('div', 'dieren');
+    const klaar = knop('ok', '✓', 'Klaar', () => {
+      if (spel.voegSpelerToe(naam.value, gekozenDier) !== null) naar('spelers');
+    });
+    const kanKlaar = () => (klaar.disabled = !naam.value.trim() || !gekozenDier);
+    for (const dier of DIEREN) {
+      const dierKnop = maak('button', 'dier', { type: 'button' });
+      dierKnop.append(maak('img', '', { src: dierPlaatje(dier), alt: dier, draggable: false }));
+      dierKnop.addEventListener('click', () => {
+        gekozenDier = dier;
+        dieren.querySelectorAll('.dier').forEach((d) => d.classList.toggle('gekozen', d === dierKnop));
+        kanKlaar();
+      });
+      dieren.append(dierKnop);
+    }
+    naam.addEventListener('input', kanKlaar);
+    kanKlaar();
+    scherm.append(knop('terug', '←', 'Terug', () => naar('spelers')), naam, dieren, klaar);
   }
 
   function tekenWoord(t) {
@@ -138,16 +253,17 @@
   function tekenEinde() {
     const einde = maak('div', 'einde');
     einde.append(maak('img', 'plaatje', { src: 'img/beloning/feest.png', alt: '', draggable: false }));
-    const opnieuw = maak('button', 'opnieuw', { textContent: '↻', type: 'button' });
-    opnieuw.setAttribute('aria-label', 'Nog een keer');
-    opnieuw.addEventListener('click', () => {
-      spel.startRonde(1);
-      teken();
-    });
-    einde.append(opnieuw);
+    const knoppen = maak('div', 'einde-knoppen');
+    knoppen.append(
+      knop('thuis', '🏠', 'Naar huis', () => naar('spelers')),
+      knop('opnieuw', '↻', 'Nog een keer', () => {
+        spel.startRonde(1);
+        teken();
+      }),
+    );
+    einde.append(knoppen);
     scherm.append(einde);
   }
 
-  spel.startRonde(1);
   teken();
 })();

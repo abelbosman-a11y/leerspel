@@ -13,3 +13,4 @@ See `SPEC.md` (user stories 31–32; Implementation Decisions → Rewards).
 - [ ] Each speler has a stickerboek showing all their stickers; no reading needed to use it
 - [ ] Stickers are saved per speler and survive a reload; spelers' stickerboeken are separate
 - [ ] Tests cover: a finished ronde earns a sticker; stickers persist through opslag
+- [ ] Test: two spelers' stickers stay separate, also after a reload (carried over from ticket 05)

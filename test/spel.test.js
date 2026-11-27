@@ -4,12 +4,20 @@ const { maakSpel } = require('../js/spel.js');
 const { maakGeheugenOpslag } = require('../js/opslag.js');
 const { vasteRandom, testWoordenlijst } = require('./helpers.js');
 
+// A spel with one speler, Sam, already chosen.
+function metSpeler(spel) {
+  spel.kiesSpeler(spel.voegSpelerToe('Sam', 'uil'));
+  return spel;
+}
+
 function nieuwSpel(seed = 1) {
-  return maakSpel({
-    woordenlijst: testWoordenlijst,
-    opslag: maakGeheugenOpslag(),
-    random: vasteRandom(seed),
-  });
+  return metSpeler(
+    maakSpel({
+      woordenlijst: testWoordenlijst,
+      opslag: maakGeheugenOpslag(),
+      random: vasteRandom(seed),
+    }),
+  );
 }
 
 // A spel whose only level holds exactly these woorden, e.g. spelMet('kat') or spelMet(['p','o','p']).
@@ -26,7 +34,7 @@ function spelMet(...woorden) {
       },
     ],
   };
-  const spel = maakSpel({ woordenlijst: lijst, opslag: maakGeheugenOpslag(), random: vasteRandom(1) });
+  const spel = metSpeler(maakSpel({ woordenlijst: lijst, opslag: maakGeheugenOpslag(), random: vasteRandom(1) }));
   spel.startRonde(1);
   return spel;
 }

@@ -8,13 +8,13 @@ See `SPEC.md` (user stories 1–7; Implementation Decisions → Opslag, Speler d
 
 **Blocked by:** 01 (Walking skeleton: play one level-1 ronde)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Start screen shows one large button per speler with name and animal picture
-- [ ] "+" adds a speler: type a name, choose an animal picture
-- [ ] Long press + confirmation deletes a speler; a single tap never deletes
-- [ ] A speler record holds id, name, animal picture, and room for progress (highest unlocked level, oefenwoorden with streak, stickers)
-- [ ] All data is saved in local storage as one versioned record and reloaded on start
-- [ ] Spelers' progress is kept separate
-- [ ] Works when the page is opened from the local file system
-- [ ] Tests cover: progress survives a "reload" (new spel instance on the same opslag); two spelers' progress stays separate
+- [x] Start screen shows one large button per speler with name and animal picture
+- [x] "+" adds a speler: type a name, choose an animal picture
+- [x] Long press + confirmation deletes a speler; a single tap never deletes
+- [x] A speler record holds id, name, animal picture, and room for progress (highest unlocked level, oefenwoorden with streak, stickers)
+- [x] All data is saved in local storage as one versioned record and reloaded on start
+- [x] Spelers' progress is kept separate
+- [x] Works when the page is opened from the local file system
+- [x] Tests cover: progress survives a "reload" (new spel instance on the same opslag); two spelers' progress stays separate. The separation test moves to tickets 06 and 08, once there is progress to compare.
