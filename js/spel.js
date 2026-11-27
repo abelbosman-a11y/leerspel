@@ -9,6 +9,8 @@
   const WOORDEN_PER_RONDE = 8;
   const AANTAL_LEVELS = 12;
   const MAX_FOUTEN_OM_DOOR_TE_GAAN = 1;
+  const MAX_OEFENWOORDEN_PER_RONDE = 3;
+  const GOED_OP_RIJ_OM_TE_LEREN = 2; // right first time this many times in a row: no longer an oefenwoord
   const OPSLAG_VERSIE = 1;
 
   // Everything that is saved: all spelers and their progress, as one versioned record.
@@ -26,8 +28,10 @@
     return opgeslagen;
   }
 
-  function spelerSamenvatting({ id, naam, dier, hoogsteLevel }) {
-    return { id, naam, dier, hoogsteLevel };
+  // Saved per speler: { id, naam, dier, hoogsteLevel, oefenwoorden: [{ spelling, streak }], stickers }.
+  // Version 1 has always saved oefenwoorden as [] until oefenwoorden existed, so no migration is needed.
+  function spelerSamenvatting({ id, naam, dier, hoogsteLevel, oefenwoorden }) {
+    return { id, naam, dier, hoogsteLevel, oefenwoorden: oefenwoorden.map((o) => o.spelling) };
   }
 
   function schud(lijst, random) {
@@ -75,6 +79,46 @@
 
     function zoekLevel(nummer) {
       return woordenlijst.levels.find((l) => l.level === nummer);
+    }
+
+    // Every woord in the woordenlijst by its spelling (spellings are unique across levels).
+    const alleWoorden = new Map();
+    for (const level of woordenlijst.levels) for (const woord of level.woorden) alleWoorden.set(woord.woord, woord);
+
+    // --- oefenwoorden: fouten that come back until right twice in a row on the first try ---
+
+    function zoekOefenRecord(woord) {
+      return speler.oefenwoorden.find((o) => o.spelling === woord.woord);
+    }
+
+    // A fout makes the woord an oefenwoord, or starts its streak again from zero.
+    // An oefenwoord keeps its place in the queue: "oldest" means oldest since it first became one.
+    function telFout(woord) {
+      const record = zoekOefenRecord(woord);
+      if (record) record.streak = 0;
+      else speler.oefenwoorden.push({ spelling: woord.woord, streak: 0 });
+      bewaar();
+    }
+
+    function telGoedEersteKeer(woord) {
+      const record = zoekOefenRecord(woord);
+      if (!record) return;
+      record.streak++;
+      if (record.streak >= GOED_OP_RIJ_OM_TE_LEREN) {
+        speler.oefenwoorden = speler.oefenwoorden.filter((o) => o !== record);
+      }
+      bewaar();
+    }
+
+    // A ronde: first the oldest oefenwoorden (any level, at most MAX_OEFENWOORDEN_PER_RONDE),
+    // then new woorden from the level. Oefenwoorden no longer in the woordenlijst are skipped.
+    function kiesRondeWoorden(level) {
+      const oefenWoorden = speler.oefenwoorden
+        .map((o) => alleWoorden.get(o.spelling))
+        .filter(Boolean)
+        .slice(0, MAX_OEFENWOORDEN_PER_RONDE);
+      const nieuw = schud(level.woorden.filter((w) => !oefenWoorden.includes(w)), random);
+      return oefenWoorden.concat(nieuw).slice(0, WOORDEN_PER_RONDE);
     }
 
     function heeftWoorden(nummer) {
@@ -162,7 +206,7 @@
       const level = zoekLevel(levelNummer);
       ronde = {
         level: levelNummer,
-        woorden: schud(level.woorden, random).slice(0, WOORDEN_PER_RONDE),
+        woorden: kiesRondeWoorden(level),
         index: 0,
         inHerhaalstapel: false,
         nieuwLevel: null,
@@ -197,14 +241,19 @@
       ronde.vakjes.forEach((id, i) => {
         if (klankVan(id) !== woord.klanken[i]) verkeerdeVakjes.push(i);
       });
+      // Only first attempts in the ronde's own woorden count; the herhaalstapel is practice.
+      const eersteKeerTelt = ronde.mislukteOks === 0 && !ronde.inHerhaalstapel;
       if (verkeerdeVakjes.length === 0) {
         ronde.woordGoed = true;
+        if (eersteKeerTelt) telGoedEersteKeer(woord);
         return { uitkomst: 'goed' };
+      }
+      if (eersteKeerTelt) {
+        ronde.fouten.push(woord);
+        telFout(woord);
       }
       ronde.mislukteOks++;
       if (ronde.mislukteOks === 1) {
-        // Only first attempts in the ronde's own woorden count; the herhaalstapel is practice.
-        if (!ronde.inHerhaalstapel) ronde.fouten.push(woord);
         for (const i of verkeerdeVakjes) ronde.vakjes[i] = null;
         return { uitkomst: 'opnieuw', verkeerdeVakjes };
       }
