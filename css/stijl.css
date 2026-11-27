@@ -76,6 +76,16 @@ button {
 .herhaal-teken { font-size: 22px; line-height: 16px; color: var(--blauw); font-weight: 700; }
 .herhaal .stip.klaar, .herhaal .stip.nu { background: var(--blauw); }
 
+/* --- top of the game: 🏠 and the progress dots ---------------------- */
+.spel-boven {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.spel-boven .voortgang { flex: 1; justify-content: center; padding-right: 56px; }
+.thuis.klein { width: 56px; height: 56px; font-size: 28px; box-shadow: 0 4px 0 var(--stip); }
+
 /* --- picture ---------------------------------------------------------- */
 .plaatje {
   width: min(62vw, 34vh, 260px);

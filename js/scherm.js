@@ -24,6 +24,7 @@
   // Which page is shown: the speler choice, the new-speler form, the level choice,
   // the stickerboek, or the game.
   let pagina = 'spelers';
+  let paginaWissels = 0;
 
   function maak(tag, klasse, eigenschappen = {}) {
     const el = document.createElement(tag);
@@ -49,7 +50,17 @@
 
   function naar(nieuwePagina) {
     pagina = nieuwePagina;
+    paginaWissels++;
     teken();
+  }
+
+  // Run `doe` after a pause, unless the speler went to another page in the meantime
+  // (e.g. stopped the ronde with 🏠): an old timer must never act on a later ronde.
+  function straks(ms, doe) {
+    const wissel = paginaWissels;
+    setTimeout(() => {
+      if (wissel === paginaWissels) doe();
+    }, ms);
   }
 
   function teken() {
@@ -242,7 +253,15 @@
       tegels.append(knop);
     }
 
-    scherm.append(voortgang, plaatje, vakjes, tegels, t.voorgedaan ? verderKnop() : okKnop(t));
+    const boven = maak('div', 'spel-boven');
+    boven.append(
+      knop('thuis klein', '🏠', 'Stoppen', () => {
+        spel.stopRonde();
+        naar('levels');
+      }),
+      voortgang,
+    );
+    scherm.append(boven, plaatje, vakjes, tegels, t.voorgedaan ? verderKnop() : okKnop(t));
     if (t.voorgedaan) scherm.classList.add('voorgedaan');
   }
 
@@ -276,17 +295,17 @@
     const vakjes = scherm.querySelectorAll('.vakje');
     for (const i of verkeerdeVakjes) vakjes[i].classList.add('mis');
     scherm.querySelectorAll('button').forEach((b) => (b.disabled = true));
-    setTimeout(teken, PAUZE_NA_MIS);
+    straks(PAUZE_NA_MIS, teken);
   }
 
   function vier() {
     scherm.classList.add('goed');
     scherm.querySelectorAll('button').forEach((b) => (b.disabled = true));
     strooiSterren();
-    setTimeout(() => {
+    straks(PAUZE_NA_GOED, () => {
       spel.volgendWoord();
       teken();
-    }, PAUZE_NA_GOED);
+    });
   }
 
   function strooiSterren() {

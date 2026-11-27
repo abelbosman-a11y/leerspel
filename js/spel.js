@@ -241,20 +241,27 @@
       zetWoordKlaar();
     }
 
+    // Stop a ronde halfway: no sticker, no new level. Fouten made so far are already saved
+    // as oefenwoorden, because they are counted the moment they happen.
+    function stopRonde() {
+      ronde = null;
+    }
+
     function plaatsTegel(tegelId) {
-      if (woordAf() || ronde.vakjes.includes(tegelId)) return;
+      if (!ronde || woordAf() || ronde.vakjes.includes(tegelId)) return;
       const leeg = ronde.vakjes.indexOf(null);
       if (leeg === -1) return;
       ronde.vakjes[leeg] = tegelId;
     }
 
     function haalTegelTerug(tegelId) {
-      if (woordAf()) return;
+      if (!ronde || woordAf()) return;
       const vakje = ronde.vakjes.indexOf(tegelId);
       if (vakje !== -1) ronde.vakjes[vakje] = null;
     }
 
     function drukOk() {
+      if (!ronde) return { uitkomst: 'geen-ronde' };
       if (ronde.woordGoed) return { uitkomst: 'goed' };
       if (ronde.voorgedaan) return { uitkomst: 'voorgedaan' };
       if (!allesVol()) return { uitkomst: 'niet-vol' };
@@ -285,7 +292,7 @@
     }
 
     function volgendWoord() {
-      if (reeksOp() || !woordAf()) return;
+      if (!ronde || reeksOp() || !woordAf()) return;
       ronde.index++;
       if (reeksOp() && !ronde.inHerhaalstapel && ronde.fouten.length > 0) {
         // The herhaalstapel: this ronde's fouten, played exactly once.
@@ -337,7 +344,7 @@
       return speler && spelerSamenvatting(speler);
     }
 
-    return { spelers, voegSpelerToe, verwijderSpeler, kiesSpeler, levels, stickerboek, startRonde, plaatsTegel, haalTegelTerug, drukOk, volgendWoord, toestand };
+    return { spelers, voegSpelerToe, verwijderSpeler, kiesSpeler, levels, stickerboek, startRonde, stopRonde, plaatsTegel, haalTegelTerug, drukOk, volgendWoord, toestand };
   }
 
   return { maakSpel, WOORDEN_PER_RONDE, AANTAL_LEVELS };
