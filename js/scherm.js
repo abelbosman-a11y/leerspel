@@ -189,8 +189,16 @@
   function wolkKnop() {
     const status = gezin.status();
     const wolk = knop('wolk ' + status, '☁️', status === 'niet-gedeeld' ? 'Nog niet gedeeld' : 'Op meer apparaten spelen');
-    bijTikOfLangIndrukken(wolk, () => {}, toonGezin);
+    bijTikOfLangIndrukken(wolk, () => toonHint(wolk, 'Houd het wolkje even ingedrukt'), toonGezin);
     return wolk;
+  }
+
+  // A short note next to a button for the parent, gone again after a moment.
+  function toonHint(naast, tekst) {
+    document.querySelectorAll('.hint').forEach((h) => h.remove());
+    const hint = maak('div', 'hint', { textContent: tekst });
+    naast.after(hint);
+    setTimeout(() => hint.remove(), 2500);
   }
 
   // The link as a QR code picture (js/vendor/qrcode.js, MIT): a phone camera opens it.

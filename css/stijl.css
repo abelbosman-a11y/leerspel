@@ -631,6 +631,9 @@ button {
 .wolk {
   align-self: flex-end;
   position: relative;
+  -webkit-touch-callout: none; /* a long press must not open the phone's own menu */
+  user-select: none;
+  -webkit-user-select: none;
   width: 48px;
   height: 48px;
   font-size: 28px;
@@ -658,3 +661,11 @@ button {
   padding: 8px 12px;
 }
 .vraag .gezin-qr { width: auto; height: auto; max-width: 100%; image-rendering: pixelated; } /* whole pixels per square: scans best */
+.hint {
+  align-self: flex-end;
+  font-size: 16px;
+  background: var(--kaart);
+  border-radius: 12px;
+  padding: 6px 12px;
+  box-shadow: 0 3px 0 var(--stip);
+}
