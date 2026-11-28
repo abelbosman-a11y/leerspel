@@ -2,7 +2,9 @@
 
 Status: ready-for-agent
 
-Vocabulary follows `GLOSSARY.md` (woord, klank, tegel, vakje, afleider, level, ronde, fout, herhaalstapel, oefenwoord, sticker, speler).
+Vocabulary follows `GLOSSARY.md` (woord, klank, tegel, vakje, afleider, level, ronde, fout, herhaalstapel, oefenwoord, sticker, stickerboek, speler, spel, uitdaging, som, spoor, ster).
+
+The first version (user stories 1–53) is built. The second version adds uitdagingen to the letterspel, a rekenspel, and keeping progress safe across updates (user stories 54–80).
 
 ## Problem Statement
 
@@ -95,6 +97,45 @@ The game is in Dutch, uses minimal text and big icons, and needs no reading to p
 52. As a parent, I want each level's woorden to only use the klanken and patterns of that level, so that the difficulty matches the level.
 53. As a developer, I want a check that every woord has a picture and that its klanken together spell the woord, so that broken entries are caught before Sam sees them.
 
+### Uitdagingen (second version)
+
+54. As a speler, I want an extra-hard bonus level (an uitdaging) after levels 3, 6, 9 and 12, so that I can practise the klanken I mix up when I feel like it.
+55. As a speler, I want an uitdaging to open once I've passed the level before it, and skipping it never to block the next level, so that the normal ladder stays the same.
+56. As a speler, I want the afleiders in an uitdaging to be the klanken that look or sound like the woord's own klanken (`d` next to `b`), so that I really practise telling them apart.
+57. As a speler, I want the uitdagingen to cover, in order: `b`/`d`/`p`; short versus long (`a`/`aa`, `e`/`ee`, `o`/`oo`, `u`/`uu`); `s`/`z`, `f`/`v`, `m`/`n`, `g`/`ch`; and `ei`/`ij`, `au`/`ou`, `eu`/`ui`, `ie`/`ee` mixed with all earlier pairs.
+58. As a speler, I want a gouden sticker when I finish an uitdaging with at most 1 fout, and a normal sticker otherwise, so that it's special to really pass it but always fun to try.
+59. As a speler, I want each uitdaging to have its own gouden sticker, shown with a gold frame in my stickerboek, so that I can collect all 4.
+60. As a speler, I want herhaalstapel and oefenwoorden to work in an uitdaging just as in a normal level.
+
+### Choosing a spel (second version)
+
+61. As a speler, I want to choose between 🔤 letterspel and 🔢 rekenspel after choosing myself, so that I can play the game I feel like.
+62. As a speler, I want my own levels and my own stickerboek in each spel, so that each spel feels like its own collection.
+63. As a parent, I want Sam's progress from the first version to be kept when the game updates to the second version, so that she doesn't lose her levels and stickers.
+
+### Rekenspel (second version)
+
+64. As a speler, I want to see one som at a time in big numbers, so that I can read it easily.
+65. As a speler, I want to type my answer on big number keys 0–9, with ← to remove a digit and ✓ to check, so that I really work out the answer myself.
+66. As a speler, I want ⭐ for a right answer, ⭐⭐ for a faster one and ⭐⭐⭐ for a fast one, so that I'm proud of getting quicker.
+67. As a speler, I never want to see a clock running or a time limit while I'm thinking, so that it never feels stressful; the stars only appear after I answer.
+68. As a speler, I want a wrong answer to get no stars and show me the right answer in a friendly way, so that I learn it.
+69. As a speler, I want the sommen I got wrong to come back once after the 8 sommen of the ronde, so that I practise them while they're fresh (these don't change my stars).
+70. As a speler, I want a ronde to have 8 sommen and to pass the level with at least 20 of the 24 possible stars.
+71. As a speler, I want a sticker for every finished ronde, even if I didn't pass the level.
+72. As a speler, I want the rekenspel split into sporen, each a kind of som, each with 4 levels that ask for the same kind of som but faster answers for 2 and 3 stars.
+73. As a speler, I want passing level 1 of a spoor to open both level 2 of that spoor and level 1 of the next spoor, so that I can try new kinds of sommen early and come back later to get faster.
+74. As a speler, I want to see the sporen as rows of 4 levels with locks, and to replay anything that's open.
+75. As a speler, I want the sporen to go, in order: adding up to 10; subtracting up to 10; adding and subtracting up to 20 without crossing ten; crossing ten; the tables of 1, 2, 5 and 10; the other tables; sommen with a gap (`4 + _ = 9`); adding three numbers; tens up to 100; dividing by the tables of 1, 2, 5 and 10.
+76. As a speler, I want no answer ever to be below 0, so that every som is one I've learned.
+77. As a parent, I want the time limits for 2 and 3 stars to be in one easy-to-change list, so that they can be tuned after playing.
+
+### Keeping progress (second version)
+
+78. As a parent, I want progress saved automatically, as now, with nothing to remember to press.
+79. As a parent, I want to reset one spel for one speler (after a confirmation), so that Sam can start a spel over without losing the other spel.
+80. As a parent, I want the game online at one fixed address, so that updates never lose progress and she can play on the phone.
+
 ## Implementation Decisions
 
 - **Platform and language**: A static website in plain HTML, CSS and JavaScript. There is no framework and no build step, so the game runs by opening the page in a browser (also from the local file system) and can later be put on GitHub Pages unchanged. Python was considered but doesn't fit: Python in the browser (Pyodide) is too heavy for a phone, and a Python server rules out free static hosting.
@@ -132,6 +173,26 @@ The game is in Dutch, uses minimal text and big icons, and needs no reading to p
 - **Interface**: Dutch, minimal text, icons for actions (✓, ←, 🏠). Portrait phone layout first, also usable with a mouse. Large tap targets. Tap to place is the main interaction and drag-and-drop is supported. A child-friendly font with single-storey `a` and `g`.
 - **Rewards**: stickers are animal or fun pictures from the same picture set, collected in a stickerboek per speler.
 
+### Second version
+
+- **Order of building**: uitdagingen first, then choosing a spel and the rekenspel, then reset and hosting.
+- **Uitdagingen**:
+  - Four uitdagingen live in the woordenlijst next to the levels, each after a level (3, 6, 9, 12). Each has its own woorden, every one containing at least one klank of its pairs, and a list of confusable pairs.
+  - Afleiders in an uitdaging are the confusable partners of klanken in the woord that are not in the woord themselves (`bad` gets `d`'s partners `b`/`p` only where not in the woord). If that gives fewer than the uitdaging's afleider count, it tops up with other klanken from its pairs.
+  - An uitdaging opens when the level before it is passed. For level 12 this needs a new "level 12 passed" fact, since there's no level 13 to unlock.
+  - Rondes, herhaalstapel, fouten and oefenwoorden work as in a level. A ronde with at most 1 fout gives that uitdaging's gouden sticker (always the same one; earning it again adds to its count); otherwise a normal sticker.
+  - `g`/`ch` and `ei`/`ij` sound the same; those woorden can only be spelled from the word picture. This is accepted.
+- **Spel choice**: after choosing the speler, a screen with two big buttons: 🔤 letterspel and 🔢 rekenspel. 🏠 goes back to it.
+- **Opslag version 2**: each speler has progress per spel (letterspel: highest level, uitdagingen passed, level 12 passed, oefenwoorden, stickers; rekenspel: opened levels per spoor, stickers). A version-1 record is migrated on load into the letterspel progress of the same speler, so nothing is lost. The old record is kept as a backup under a separate key before migrating.
+- **Rekenspel module**: a separate rules module next to the spel module, with no DOM code. It takes opslag, randomness and a clock from outside, so time-based stars can be tested. Roughly: start a ronde on a spoor and level; type a digit; remove a digit; press ✓ (returns right with stars, or wrong with the right answer); next som; stop the ronde; state to render.
+- **Sporen data**: a data file (like the woordenlijst, strict JSON in a script per ADR 0001) listing sporen in order. Each spoor states how its sommen are made (kind, number range) and its time limits per level. Sommen are generated from the rules with the injected randomness, never with an answer below 0, and no som twice in the 8.
+- **Stars**: time runs from showing the som to pressing ✓. Default limits per level (3 stars / 2 stars): 15 s / 30 s, 10 s / 20 s, 6 s / 12 s, 4 s / 8 s. A spoor may override them. A right answer slower than the 2-star limit gets 1 star.
+- **Wrong answers**: 0 stars and the right answer is shown, no second try. Sommen answered wrong are played once more after the 8 (like the herhaalstapel); those don't earn stars or affect passing. There are no oefensommen across rondes.
+- **Passing**: at least 20 of 24 stars from the first attempts of the 8 sommen. Passing level 1 opens level 2 of the spoor and level 1 of the next spoor; passing level 2 or 3 opens the next level of the spoor. Every finished ronde earns one sticker from the rekenspel's own set (about 36, a different theme: space and vehicles).
+- **Answers**: at most 3 digits. ← removes the last digit. ✓ only works with at least one digit.
+- **Reset**: per speler per spel, behind a long press and a confirmation, like deleting a speler.
+- **Hosting**: GitHub Pages at one fixed address. Progress is in that address's browser storage; the game asks the browser for persistent storage so it isn't cleared under storage pressure.
+
 ## Testing Decisions
 
 - **What a good test is**: tests use the spel module's public interface the way a speler would. They start a ronde, place and remove tegels, press ✓ and finish rondes. Then they assert on outcomes the speler would notice: was the woord right, which vakjes were marked wrong, what's on the herhaalstapel, which oefenwoorden open the next ronde, did a level unlock, was a sticker earned. Tests don't reach into internal data structures or private helpers, so the inside can be refactored freely.
@@ -139,14 +200,15 @@ The game is in Dutch, uses minimal text and big icons, and needs no reading to p
 - **Key scenarios to cover**: a perfect ronde unlocks the next level; a ronde with 2 fouten doesn't unlock; second tries and the herhaalstapel don't count towards unlocking; the herhaalstapel contains exactly the fouten and is played once; oefenwoorden open the next ronde (at most 3, any level); the streak reset and removal after 2 correct first tries; interchangeable identical klanken; ✓ is rejected while vakjes are empty; an abandoned ronde gives no sticker; progress survives a reload through opslag; spelers' progress stays separate.
 - **Test runner**: JavaScript tests run with Node's built-in test runner. Node.js is installed on the development laptop as a development-only tool, and the game itself needs nothing. If installing Node is not wanted, the fallback is a test page opened in the browser.
 - **Woordenlijst checks**: a small Python script with pytest checks the data: every woord has a picture file, its klanken joined together spell the woord, there are no duplicates, every level has enough woorden for a ronde, and the early levels only use the klanken patterns they allow. (The mixed levels deliberately reuse woorden: level 4 from levels 1 to 3, level 9 the 4-6 klank woorden of levels 5 to 8, and level 12 the hardest woorden of levels 10 and 11. No other woord is in two levels.)
+- **Second version seams**: the spel module (uitdagingen, migration), and the new rekenspel module with an injected fake clock. Key scenarios: twin afleiders; an uitdaging opens only after its level is passed and never blocks the ladder; gouden sticker at ≤1 fout, normal otherwise; a version-1 record migrates without losing anything; stars by time per level; wrong answers give 0 stars and return once after the 8; 20 of 24 passes; level 1 opens two levels; no answer below 0; reset clears only one spel. pytest checks the uitdagingen data (every woord has a pair klank, pictures exist) and the sporen data (well-formed, limits decreasing).
 - **Not automatically tested**: the screen code (layout, animations, tap and drag handling). It's checked by hand in a phone-sized and a laptop browser window.
 - **Prior art**: none. This is a new project.
 
 ## Out of Scope
 
 - Sound: no spoken words, no klank sounds, no sound effects (planned for later, e.g. a 🔊 button).
-- Hosting on GitHub Pages (planned for after the game works locally).
-- Syncing progress across devices, Firebase or any account system (planned later, behind the opslag interface).
+- Syncing progress across devices, Firebase, any account system, or saving progress to a file (decided against in the second version: automatic browser storage at one fixed address is enough).
+- Oefensommen that return across rondes, dots or other counting aids in the rekenspel, and a visible clock.
 - Single-letter tegels and spelling rules like open/closed syllables (bomen/boom) or -d/-t endings.
 - AI-generated or custom pictures.
 - A parent dashboard, statistics or progress reports.
@@ -156,7 +218,7 @@ The game is in Dutch, uses minimal text and big icons, and needs no reading to p
 
 ## Further Notes
 
-- The project folder is synced by OneDrive. It isn't a git repository yet; turning it into one is part of the later GitHub Pages step.
+- The project folder is synced by OneDrive. It's a local git repository with no remote yet; adding a GitHub remote is part of the hosting step.
 - The parent (a data scientist working mainly in Python) does not intend to edit the woordenlijst by hand. It is maintained by the developer (agent), but it must stay a readable data file.
 - Woorden must be unambiguous from the picture alone, since there's no sound yet (e.g. avoid a cat picture that could be *kat* or *poes*; pick one and use it consistently, preferring the word Veilig Leren Lezen uses).
 - Ideas parked for later: tile sounds via recorded clips, a speaker button with Dutch speech, letter-tile levels for spelling rules, nicer or AI-generated pictures.

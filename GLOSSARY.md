@@ -29,8 +29,28 @@ _Avoid_: Distractor, wrong letter
 ### Playing
 
 **Speler**:
-A child who plays the game, with their own name and their own progress (levels, oefenwoorden, stickers).
+A child who plays, with their own name and dier. A speler has separate progress in each spel (levels, oefenwoorden, stickerboek).
 _Avoid_: User, profile, account
+
+**Spel**:
+One of the games a speler chooses after choosing who plays: the **letterspel** (spelling woorden from tegels) or the **rekenspel** (sums). Each spel has its own levels and its own stickerboek.
+_Avoid_: Game, app, mode
+
+**Som**:
+One sum in the rekenspel (`4 + 2`), answered by typing the number.
+_Avoid_: Question, exercise, sum
+
+**Spoor**:
+A track in the rekenspel: one kind of som (for example adding up to 10), with its own levels. Higher levels in a spoor ask for the same kind of som, answered faster. Passing level 1 of a spoor opens both level 2 of that spoor and level 1 of the next spoor.
+_Avoid_: Track, world, chapter
+
+**Ster**:
+The score for one som: one for right, two for faster, three for fast; none for wrong. Never shown while she is still thinking.
+_Avoid_: Point, score, sticker
+
+**Uitdaging**:
+A bonus level in the letterspel, after levels 3, 6, 9 and 12, whose afleiders are klanken easily confused with the woord's own (`b` next to `d`). Skipping it never blocks the next level; finishing it with at most one fout earns its own gouden sticker.
+_Avoid_: Bonus level, boss level, hard level
 
 **Level**:
 A step on the difficulty ladder, defined by which woorden it contains and how many afleiders appear.
@@ -53,5 +73,9 @@ A woord that had a fout and returns at the start of later rondes until it is spe
 _Avoid_: Retry word, mistake
 
 **Sticker**:
-The reward earned for finishing a ronde, collected in the stickerboek.
+The reward earned for finishing a ronde, collected in the stickerboek of that spel. A **gouden sticker** is the special one earned for finishing an uitdaging.
 _Avoid_: Star, badge, prize
+
+**Stickerboek**:
+A speler's collection of stickers for one spel.
+_Avoid_: Album, collection
