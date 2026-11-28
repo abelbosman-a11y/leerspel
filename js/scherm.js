@@ -23,8 +23,8 @@
   });
   const scherm = document.getElementById('scherm');
 
-  // Which page is shown: the speler choice, the new-speler form, the level choice,
-  // the stickerboek, or the game.
+  // Which page is shown: the speler choice, the new-speler form, the spel choice,
+  // the level choice, the stickerboek, or the game.
   let pagina = 'spelers';
   let paginaWissels = 0;
   let pauze = false; // true while the happy animation or the wrong-tegel marks are showing
@@ -72,6 +72,7 @@
     scherm.classList.remove('goed', 'voorgedaan', 'uitdaging');
     if (pagina === 'spelers') return tekenSpelers();
     if (pagina === 'nieuw') return tekenNieuweSpeler();
+    if (pagina === 'spellen') return tekenSpellen();
     if (pagina === 'levels') return tekenLevels();
     if (pagina === 'stickerboek') return tekenStickerboek();
     const t = spel.toestand();
@@ -92,7 +93,7 @@
       bijLangIndrukken(spelerKnop, () => vraagVerwijderen(speler));
       spelerKnop.addEventListener('click', () => {
         spel.kiesSpeler(speler.id);
-        naar('levels');
+        naar('spellen');
       });
       lijst.append(spelerKnop);
     }
@@ -142,6 +143,23 @@
     document.body.append(laag);
   }
 
+  // --- spel choice: the letterspel or the rekenspel ----------------------------
+
+  // Each button shows what the spel looks like (letter tegels, a som), so no reading is needed.
+  function tekenSpellen() {
+    const kop = spelerKop('Andere speler', 'spelers');
+    const lijst = maak('div', 'spellen');
+    const letterspel = maak('button', 'spel-knop letterspel', { type: 'button' });
+    letterspel.setAttribute('aria-label', 'Letterspel');
+    for (const letter of ['a', 'b', 'c']) letterspel.append(maak('span', 'mini-tegel', { textContent: letter }));
+    letterspel.addEventListener('click', () => naar('levels'));
+    const rekenspel = maak('button', 'spel-knop rekenspel', { type: 'button', disabled: true });
+    rekenspel.setAttribute('aria-label', 'Rekenspel');
+    rekenspel.append(maak('span', 'som', { textContent: '1+2' }));
+    lijst.append(letterspel, rekenspel);
+    scherm.append(kop, lijst);
+  }
+
   // --- level choice: 12 tiles, locked ones locked, the reached one marked ----
 
   function speelLevel(nummer) {
@@ -168,7 +186,7 @@
   }
 
   function tekenLevels() {
-    const kop = spelerKop('Andere speler', 'spelers', knop('boek-knop', '📖', 'Stickerboek', () => naar('stickerboek')));
+    const kop = spelerKop('Ander spel', 'spellen', knop('boek-knop', '📖', 'Stickerboek', () => naar('stickerboek')));
     const raster = maak('div', 'levels');
     const uitdagingen = spel.uitdagingen();
     for (const level of spel.levels()) {
@@ -288,7 +306,7 @@
     boven.append(
       knop('thuis klein', '🏠', 'Stoppen', () => {
         spel.stopRonde();
-        naar('levels');
+        naar('spellen');
       }),
       voortgang,
     );
@@ -437,7 +455,7 @@
     if (t.nieuwLevel) einde.append(maak('div', 'level nieuw-level', { textContent: String(t.nieuwLevel) }));
     const knoppen = maak('div', 'einde-knoppen');
     knoppen.append(
-      knop('thuis', '🏠', 'Naar de levels', () => naar('levels')),
+      knop('thuis', '🏠', 'Naar huis', () => naar('spellen')),
       t.doorNaarNieuwLevel
         ? knop('opnieuw', '▶', 'Volgend level', () => speelLevel(t.nieuwLevel))
         : knop('opnieuw', '↻', 'Nog een keer', () => (t.uitdaging ? speelUitdaging(t.uitdaging) : speelLevel(t.level))),

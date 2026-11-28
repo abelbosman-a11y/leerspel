@@ -6,10 +6,15 @@ See `SPEC.md` (user stories 61–63; Second version → Spel choice, Opslag vers
 
 **Blocked by:** 14 (Uitdaging na level 3), so the migration includes the uitdaging progress
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Spel-keuze screen between speler choice and the level grid
-- [ ] Opslag record version 2 with progress per spel per speler
-- [ ] A version-1 record migrates with nothing lost (levels, `laatsteLevelGehaald`, oefenwoorden with streaks, stickers including gouden stickers) and the original is backed up
-- [ ] Letterspel plays exactly as before
-- [ ] Tests cover the migration from a realistic version-1 record and that the two spellen keep separate progress
+- [x] Spel-keuze screen between speler choice and the level grid
+- [x] Opslag record version 2 with progress per spel per speler
+- [x] A version-1 record migrates with nothing lost (levels, `laatsteLevelGehaald`, oefenwoorden with streaks, stickers including gouden stickers) and the original is backed up
+- [x] Letterspel plays exactly as before
+- [x] Tests cover the migration from a realistic version-1 record and that the two spellen keep separate progress
+
+## Comments
+
+- The rekenspel button is shown greyed out until ticket 17; the rekenspel progress is an empty `{}` that ticket 17 fills in.
+- If the backup of the old record cannot be written, the game plays without saving that session instead of overwriting it.

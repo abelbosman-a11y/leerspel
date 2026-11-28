@@ -11,27 +11,43 @@
   const MAX_FOUTEN_OM_DOOR_TE_GAAN = 1;
   const MAX_OEFENWOORDEN_PER_RONDE = 3;
   const GOED_OP_RIJ_OM_TE_LEREN = 2; // right first time this many times in a row: no longer an oefenwoord
-  const OPSLAG_VERSIE = 1;
+  const OPSLAG_VERSIE = 2;
 
   // Everything that is saved: all spelers and their progress, as one versioned record.
+  // Saved per speler (version 2): { id, naam, dier, letterspel, rekenspel }, with each spel's own
+  // progress. Letterspel: { hoogsteLevel, oefenwoorden: [{ spelling, streak }], stickers }, plus
+  // laatsteLevelGehaald once the last level is passed (missing means not yet). The rekenspel
+  // fills in its own progress.
   function legeOpslag() {
     return { versie: OPSLAG_VERSIE, volgendId: 1, spelers: [] };
   }
 
-  // Older versions get migrated here once there are any. An unknown version is refused,
-  // never overwritten, so no speler's progress is lost.
+  function nieuweSpeler(id, naam, dier) {
+    return { id, naam, dier, letterspel: { hoogsteLevel: 1, oefenwoorden: [], stickers: [] }, rekenspel: {} };
+  }
+
+  // Version 1 (before the rekenspel) kept the letterspel progress on the speler itself.
+  function vanVersie1(oud) {
+    return {
+      versie: 2,
+      volgendId: oud.volgendId,
+      spelers: oud.spelers.map(({ id, naam, dier, ...letterspel }) => ({ id, naam, dier, letterspel, rekenspel: {} })),
+    };
+  }
+
+  // Older versions are migrated (`gemigreerd` says so, so the caller can keep the old record and
+  // save the new one). An unknown version is refused, never overwritten, so no progress is lost.
   function leesOpgeslagen(opgeslagen) {
-    if (opgeslagen === null || opgeslagen === undefined) return legeOpslag();
+    if (opgeslagen === null || opgeslagen === undefined) return { record: legeOpslag(), gemigreerd: false };
+    if (opgeslagen.versie === 1) return { record: vanVersie1(opgeslagen), gemigreerd: true };
     if (opgeslagen.versie !== OPSLAG_VERSIE) {
       throw new Error('Onbekende opslagversie: ' + opgeslagen.versie);
     }
-    return opgeslagen;
+    return { record: opgeslagen, gemigreerd: false };
   }
 
-  // Saved per speler: { id, naam, dier, hoogsteLevel, oefenwoorden: [{ spelling, streak }], stickers },
-  // plus laatsteLevelGehaald once the last level is passed (missing means not yet).
-  // Version 1 has always saved oefenwoorden as [] until oefenwoorden existed, so no migration is needed.
-  function spelerSamenvatting({ id, naam, dier, hoogsteLevel, oefenwoorden, stickers }) {
+  // A speler as the letterspel shows them.
+  function spelerSamenvatting({ id, naam, dier, letterspel: { hoogsteLevel, oefenwoorden, stickers } }) {
     return { id, naam, dier, hoogsteLevel, oefenwoorden: oefenwoorden.map((o) => o.spelling), stickers: stickers.slice() };
   }
 
@@ -46,12 +62,21 @@
 
   // `stickers` lists the sticker pictures a finished ronde can earn.
   function maakSpel({ woordenlijst, stickers = [], opslag, random }) {
-    const opgeslagen = leesOpgeslagen(opslag.laad());
+    const geladen = opslag.laad();
+    const { record: opgeslagen, gemigreerd } = leesOpgeslagen(geladen);
+    // After an update the old record is kept aside first. If even that can't be written, nothing
+    // is saved this session: the old record stays as it is, rather than risk losing it.
+    let opslaan = true;
+    if (gemigreerd) {
+      opslaan = opslag.bewaarReservekopie('versie-' + geladen.versie, geladen);
+      if (opslaan) opslag.bewaar(opgeslagen);
+    }
     let speler = null;
+    let letterVoortgang = null; // the chosen speler's letterspel progress; always set together with `speler`
     let ronde = null;
 
     function bewaar() {
-      opslag.bewaar(opgeslagen);
+      if (opslaan) opslag.bewaar(opgeslagen);
     }
 
     function spelers() {
@@ -63,19 +88,23 @@
       naam = String(naam || '').trim();
       if (!naam || !dier) return null;
       const id = opgeslagen.volgendId++;
-      opgeslagen.spelers.push({ id, naam, dier, hoogsteLevel: 1, oefenwoorden: [], stickers: [] });
+      opgeslagen.spelers.push(nieuweSpeler(id, naam, dier));
       bewaar();
       return id;
     }
 
     function verwijderSpeler(id) {
       opgeslagen.spelers = opgeslagen.spelers.filter((s) => s.id !== id);
-      if (speler && speler.id === id) speler = null;
+      if (speler && speler.id === id) {
+        speler = null;
+        letterVoortgang = null;
+      }
       bewaar();
     }
 
     function kiesSpeler(id) {
       speler = opgeslagen.spelers.find((s) => s.id === id) || null;
+      letterVoortgang = speler && speler.letterspel;
       ronde = null;
     }
 
@@ -96,7 +125,7 @@
     // --- oefenwoorden: fouten that come back until right twice in a row on the first try ---
 
     function zoekOefenRecord(woord) {
-      return speler.oefenwoorden.find((o) => o.spelling === woord.woord);
+      return letterVoortgang.oefenwoorden.find((o) => o.spelling === woord.woord);
     }
 
     // A fout makes the woord an oefenwoord, or starts its streak again from zero.
@@ -104,7 +133,7 @@
     function telFout(woord) {
       const record = zoekOefenRecord(woord);
       if (record) record.streak = 0;
-      else speler.oefenwoorden.push({ spelling: woord.woord, streak: 0 });
+      else letterVoortgang.oefenwoorden.push({ spelling: woord.woord, streak: 0 });
       bewaar();
     }
 
@@ -113,7 +142,7 @@
       if (!record) return;
       record.streak++;
       if (record.streak >= GOED_OP_RIJ_OM_TE_LEREN) {
-        speler.oefenwoorden = speler.oefenwoorden.filter((o) => o !== record);
+        letterVoortgang.oefenwoorden = letterVoortgang.oefenwoorden.filter((o) => o !== record);
       }
       bewaar();
     }
@@ -122,17 +151,17 @@
 
     // The gouden sticker of an uitdaging: always the same one, so earning it again adds to its count.
     function geefGoudenSticker(uitdaging) {
-      speler.stickers.push(uitdaging.sticker);
+      letterVoortgang.stickers.push(uitdaging.sticker);
       bewaar();
       return uitdaging.sticker;
     }
 
     function geefSticker() {
       if (stickers.length === 0) return null;
-      const nieuw = stickers.filter((sticker) => !speler.stickers.includes(sticker));
+      const nieuw = stickers.filter((sticker) => !letterVoortgang.stickers.includes(sticker));
       const keuze = nieuw.length > 0 ? nieuw : stickers;
       const sticker = keuze[Math.floor(random() * keuze.length)];
-      speler.stickers.push(sticker);
+      letterVoortgang.stickers.push(sticker);
       bewaar();
       return sticker;
     }
@@ -143,10 +172,10 @@
     function stickerboek() {
       if (!speler) return [];
       const gouden = uitdagingLijst.map((u) => u.sticker);
-      const oud = [...new Set(speler.stickers)].filter((s) => !stickers.includes(s) && !gouden.includes(s));
+      const oud = [...new Set(letterVoortgang.stickers)].filter((s) => !stickers.includes(s) && !gouden.includes(s));
       return gouden.concat(stickers, oud).map((sticker) => ({
         sticker,
-        aantal: speler.stickers.filter((s) => s === sticker).length,
+        aantal: letterVoortgang.stickers.filter((s) => s === sticker).length,
         gouden: gouden.includes(sticker),
       }));
     }
@@ -156,7 +185,7 @@
     // An uitdaging only takes oefenwoorden with a klank from its pairs, so it stays about them.
     function kiesRondeWoorden(bron, paren) {
       const pastBij = (woord) => !paren || paren.flat().some((k) => woord.klanken.includes(k));
-      const oefenWoorden = speler.oefenwoorden
+      const oefenWoorden = letterVoortgang.oefenwoorden
         .map((o) => alleWoorden.get(o.spelling))
         .filter((woord) => woord && pastBij(woord))
         .slice(0, MAX_OEFENWOORDEN_PER_RONDE);
@@ -175,8 +204,8 @@
     function levels() {
       const lijst = [];
       for (let nummer = 1; nummer <= AANTAL_LEVELS; nummer++) {
-        const open = Boolean(speler) && nummer <= speler.hoogsteLevel;
-        lijst.push({ nummer, open, speelbaar: open && heeftWoorden(nummer), bereikt: open && nummer === speler.hoogsteLevel });
+        const open = Boolean(speler) && nummer <= letterVoortgang.hoogsteLevel;
+        lijst.push({ nummer, open, speelbaar: open && heeftWoorden(nummer), bereikt: open && nummer === letterVoortgang.hoogsteLevel });
       }
       return lijst;
     }
@@ -189,8 +218,8 @@
     // After the last level there is no next level to open, so passing it is remembered separately.
     function uitdagingOpen(uitdaging) {
       if (!speler) return false;
-      if (uitdaging.naLevel === AANTAL_LEVELS) return Boolean(speler.laatsteLevelGehaald);
-      return speler.hoogsteLevel > uitdaging.naLevel;
+      if (uitdaging.naLevel === AANTAL_LEVELS) return Boolean(letterVoortgang.laatsteLevelGehaald);
+      return letterVoortgang.hoogsteLevel > uitdaging.naLevel;
     }
 
     // All uitdagingen for the chosen speler: which are open and which have earned their gouden sticker.
@@ -203,7 +232,7 @@
           sticker: u.sticker,
           open,
           speelbaar: open && u.woorden.length > 0,
-          gehaald: Boolean(speler) && speler.stickers.includes(u.sticker),
+          gehaald: Boolean(speler) && letterVoortgang.stickers.includes(u.sticker),
         };
       });
     }
@@ -215,13 +244,13 @@
     function verwerkGehaaldLevel() {
       if (ronde.fouten.length > MAX_FOUTEN_OM_DOOR_TE_GAAN) return null;
       if (ronde.level === AANTAL_LEVELS) {
-        speler.laatsteLevelGehaald = true;
+        letterVoortgang.laatsteLevelGehaald = true;
         bewaar();
         return null;
       }
       const volgende = ronde.level + 1;
-      if (volgende <= speler.hoogsteLevel) return null;
-      speler.hoogsteLevel = volgende;
+      if (volgende <= letterVoortgang.hoogsteLevel) return null;
+      letterVoortgang.hoogsteLevel = volgende;
       bewaar();
       return volgende;
     }
@@ -304,7 +333,7 @@
 
     function startRonde(levelNummer) {
       if (!speler) throw new Error('Kies eerst een speler');
-      if (levelNummer > speler.hoogsteLevel) throw new Error('Level ' + levelNummer + ' is nog op slot');
+      if (levelNummer > letterVoortgang.hoogsteLevel) throw new Error('Level ' + levelNummer + ' is nog op slot');
       if (!heeftWoorden(levelNummer)) throw new Error('Level ' + levelNummer + ' heeft nog geen woorden');
       begin({ level: levelNummer, uitdaging: null, paren: null }, zoekLevel(levelNummer));
     }

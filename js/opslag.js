@@ -11,7 +11,16 @@
   // In-memory opslag: used by tests, and as a fallback when the browser blocks local storage.
   function maakGeheugenOpslag() {
     let data = null;
+    const kopieen = {};
     return {
+      // A copy of an old record, kept aside before an update changes it. Returns whether it is kept.
+      bewaarReservekopie(naam, oud) {
+        if (!(naam in kopieen)) kopieen[naam] = JSON.stringify(oud);
+        return true;
+      },
+      laadReservekopie(naam) {
+        return naam in kopieen ? JSON.parse(kopieen[naam]) : null;
+      },
       laad() {
         return data === null ? null : JSON.parse(JSON.stringify(data));
       },
@@ -22,6 +31,7 @@
   }
 
   const SLEUTEL = 'leerspel';
+  const reserveSleutel = (naam) => SLEUTEL + '-' + naam;
 
   // Local-storage opslag: keeps everything in this browser on this device.
   // - A record that can't be read is moved aside to a backup key, so it is never overwritten.
@@ -31,6 +41,28 @@
     const reserve = maakGeheugenOpslag();
     let werkt = true;
     return {
+      // Kept under its own key, and never overwritten: the first copy is the one to go back to.
+      // Returns false when it couldn't be written (storage blocked or full).
+      bewaarReservekopie(naam, oud) {
+        reserve.bewaarReservekopie(naam, oud);
+        if (!werkt) return false;
+        try {
+          if (localStorage.getItem(reserveSleutel(naam)) === null) {
+            localStorage.setItem(reserveSleutel(naam), JSON.stringify(oud));
+          }
+          return true;
+        } catch (e) {
+          return false;
+        }
+      },
+      laadReservekopie(naam) {
+        try {
+          const tekst = localStorage.getItem(reserveSleutel(naam));
+          return tekst === null ? reserve.laadReservekopie(naam) : JSON.parse(tekst);
+        } catch (e) {
+          return reserve.laadReservekopie(naam);
+        }
+      },
       laad() {
         try {
           const tekst = localStorage.getItem(SLEUTEL);
