@@ -90,4 +90,10 @@ function leesData(bestand) {
   return JSON.parse(tekst.slice(begin, eind + 1));
 }
 
-module.exports = { leesData, vasteRandom, testWoordenlijst, kiesNieuweSpeler, tik, speelWoord };
+// The parts of a som of two numbers (`a teken b = ?`), read from its regel.
+function tweeGetallen(som) {
+  const [a, teken, b] = som.regel;
+  return { a: Number(a), teken, b: Number(b), antwoord: som.antwoord };
+}
+
+module.exports = { tweeGetallen, leesData, vasteRandom, testWoordenlijst, kiesNieuweSpeler, tik, speelWoord };

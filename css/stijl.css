@@ -427,12 +427,12 @@ button {
 /* --- rekenspel: the som and the number keys ------------------------------ */
 .som-regel {
   margin-top: 40px;
-  font-size: min(64px, 11vw); /* the widest som, 10 × 10 = 100, still fits a small phone */
+  font-size: min(64px, 10vw); /* the widest sommen (100 − 30 = 70, 3 + 2 + 4 = 9) still fit a small phone */
   font-weight: 700;
   display: flex;
   align-items: center;
-  gap: 8px;
-  white-space: pre;
+  gap: 0.25em;
+  white-space: nowrap;
 }
 .antwoord {
   min-width: 1.7em;
@@ -483,11 +483,11 @@ button {
 }
 .spoor-rij {
   display: grid;
-  grid-template-columns: 1.3fr repeat(4, 1fr);
+  grid-template-columns: 84px repeat(4, 1fr); /* the same width in every row, so the levels line up */
   gap: 8px;
   align-items: center;
 }
-.spoor-voorbeeld { font-size: 26px; font-weight: 700; color: var(--blauw-donker); text-align: center; white-space: nowrap; }
+.spoor-voorbeeld { font-size: 21px; font-weight: 700; color: var(--blauw-donker); text-align: center; white-space: nowrap; }
 .level.spoor-level { font-size: 30px; border-radius: 18px; }
 .level.spoor-level.dicht { font-size: 22px; }
 .nieuwe-levels { display: flex; gap: 16px; }

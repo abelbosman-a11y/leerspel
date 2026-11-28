@@ -537,7 +537,7 @@
     const antwoord = maak('span', b ? (b.goed ? 'antwoord goed' : 'antwoord juist') : 'antwoord',
       { textContent: b && !b.goed ? String(b.antwoord) : t.invoer });
     const regel = maak('div', 'som-regel');
-    regel.append(`${t.som.a} ${t.som.teken} ${t.som.b} = `, antwoord);
+    for (const deel of t.som.regel) regel.append(deel === '?' ? antwoord : maak('span', '', { textContent: deel }));
 
     const sterren = maak('div', 'som-sterren', { textContent: b && b.goed ? '⭐'.repeat(b.sterren) : '' });
 

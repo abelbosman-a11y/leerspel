@@ -9,7 +9,7 @@ from test_woordenlijst import ROOT, lees_data
 
 DATA = lees_data(ROOT / "data" / "sporen.js", "{", "}")
 LEVELS_PER_SPOOR = 4  # same as LEVELS_PER_SPOOR in js/rekenspel.js
-SOORTEN = {"plus", "min", "binnen-tiental", "over-tiental", "keer"}  # what js/rekenspel.js can make (SOMMEN_MAKERS)
+SOORTEN = {"plus", "min", "binnen-tiental", "over-tiental", "keer", "gat", "drie", "tientallen", "delen"}  # what js/rekenspel.js can make (SOMMEN_MAKERS)
 
 
 def check_tijden(tijden):
@@ -33,9 +33,9 @@ def test_sporen_are_numbered_in_order():
 def test_spoor_is_well_formed(spoor):
     assert spoor["soort"] in SOORTEN
     assert spoor["beschrijving"] and spoor["voorbeeld"]
-    if spoor["soort"] in ("plus", "min"):
+    if spoor["soort"] in ("plus", "min", "gat", "drie"):
         assert spoor["tot"] >= 5, "enough different sommen for a ronde"
-    if spoor["soort"] == "keer":
+    if spoor["soort"] in ("keer", "delen"):
         assert spoor["tafels"] and all(1 <= t <= 10 for t in spoor["tafels"])
     if "tijden" in spoor:
         check_tijden(spoor["tijden"])

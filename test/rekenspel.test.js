@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { maakRekenspel, SOMMEN_PER_RONDE } = require('../js/rekenspel.js');
-const { vasteRandom } = require('./helpers.js');
+const { vasteRandom, tweeGetallen } = require('./helpers.js');
 
 // Every level of spoor 1 is open, so these tests can play any of them.
 const VOORTGANG = { lees: () => ({ hoogsteLevel: { 1: 4 } }), bewaar() {} };
@@ -54,7 +54,7 @@ test('a ronde has 8 different sommen adding up to at most 10', () => {
     assert.equal(t.fase, 'som');
     assert.equal(t.positie, i);
     assert.equal(t.aantal, 8);
-    const { a, teken, b, antwoord } = t.som;
+    const { a, teken, b, antwoord } = tweeGetallen(t.som);
     assert.equal(teken, '+');
     assert.equal(a + b, antwoord);
     assert.ok(a >= 1 && b >= 1 && antwoord <= 10);

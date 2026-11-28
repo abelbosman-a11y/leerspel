@@ -11,8 +11,13 @@ See `SPEC.md` (user story 75; Second version → Sporen data).
 
 **Blocked by:** 20 (Sporen 3 to 6)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The som screen can show a gap and three numbers
-- [ ] Every generated som fits its rule, no answer below 0, division always exact
-- [ ] Tests cover the rule per spoor
+- [x] The som screen can show a gap and three numbers
+- [x] Every generated som fits its rule, no answer below 0, division always exact
+- [x] Tests cover the rule per spoor
+
+## Comments
+
+- Every som now carries a `regel` (numbers, tekens, `=` and a `?` for the answer); the screen draws the answer box where the `?` is, so a gap can sit in the middle.
+- In the sporen grid the gap shows as `4+?=9`; while playing it is the dashed answer box.

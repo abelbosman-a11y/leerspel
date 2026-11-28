@@ -21,19 +21,29 @@
     return uit;
   }
 
+  // A som: its `regel` to show (numbers, tekens, '=' and a '?' where the answer goes) and the answer.
+  function som(regel, antwoord) {
+    return { regel: regel.map(String), antwoord };
+  }
+
+  // A som of two numbers, a teken b = ?.
+  function tweeGetallen(a, teken, b, antwoord) {
+    return som([a, teken, b, '=', '?'], antwoord);
+  }
+
   // How each soort som is made, from its rule in the sporen data. Never an answer below 0.
   const SOMMEN_MAKERS = {
     plus(spoor) {
       const sommen = [];
       for (let a = 1; a < spoor.tot; a++) {
-        for (let b = 1; a + b <= spoor.tot; b++) sommen.push({ a, teken: '+', b, antwoord: a + b });
+        for (let b = 1; a + b <= spoor.tot; b++) sommen.push(tweeGetallen(a, '+', b, a + b));
       }
       return sommen;
     },
     min(spoor) {
       const sommen = [];
       for (let a = 2; a <= spoor.tot; a++) {
-        for (let b = 1; b < a; b++) sommen.push({ a, teken: '−', b, antwoord: a - b });
+        for (let b = 1; b < a; b++) sommen.push(tweeGetallen(a, '−', b, a - b));
       }
       return sommen;
     },
@@ -42,8 +52,8 @@
       const sommen = [];
       for (let a = 11; a <= 19; a++) {
         const eenheden = a % 10;
-        for (let b = 1; eenheden + b <= 9; b++) sommen.push({ a, teken: '+', b, antwoord: a + b });
-        for (let b = 1; b <= eenheden; b++) sommen.push({ a, teken: '−', b, antwoord: a - b });
+        for (let b = 1; eenheden + b <= 9; b++) sommen.push(tweeGetallen(a, '+', b, a + b));
+        for (let b = 1; b <= eenheden; b++) sommen.push(tweeGetallen(a, '−', b, a - b));
       }
       return sommen;
     },
@@ -51,10 +61,10 @@
     'over-tiental'() {
       const sommen = [];
       for (let a = 2; a <= 9; a++) {
-        for (let b = 2; b <= 9; b++) if (a + b > 10) sommen.push({ a, teken: '+', b, antwoord: a + b });
+        for (let b = 2; b <= 9; b++) if (a + b > 10) sommen.push(tweeGetallen(a, '+', b, a + b));
       }
       for (let a = 11; a <= 18; a++) {
-        for (let b = 2; b <= 9; b++) if (a - b < 10) sommen.push({ a, teken: '−', b, antwoord: a - b });
+        for (let b = 2; b <= 9; b++) if (a - b < 10) sommen.push(tweeGetallen(a, '−', b, a - b));
       }
       return sommen;
     },
@@ -62,7 +72,49 @@
     keer(spoor) {
       const sommen = [];
       for (const b of spoor.tafels) {
-        for (let a = 1; a <= 10; a++) sommen.push({ a, teken: '×', b, antwoord: a * b });
+        for (let a = 1; a <= 10; a++) sommen.push(tweeGetallen(a, '×', b, a * b));
+      }
+      return sommen;
+    },
+    // A gap to fill in, up to `spoor.tot`: 4 + ? = 9, 9 − ? = 4.
+    gat(spoor) {
+      const sommen = [];
+      for (let a = 1; a < spoor.tot; a++) {
+        for (let x = 1; a + x <= spoor.tot; x++) sommen.push(som([a, '+', '?', '=', a + x], x));
+      }
+      for (let a = 2; a <= spoor.tot; a++) {
+        for (let x = 1; x < a; x++) sommen.push(som([a, '−', '?', '=', a - x], x));
+      }
+      return sommen;
+    },
+    // Three single digits added up, at most `spoor.tot`: 3 + 2 + 4.
+    drie(spoor) {
+      const sommen = [];
+      for (let a = 1; a <= 9; a++) {
+        for (let b = 1; b <= 9; b++) {
+          for (let c = 1; c <= 9 && a + b + c <= spoor.tot; c++) {
+            sommen.push(som([a, '+', b, '+', c, '=', '?'], a + b + c));
+          }
+        }
+      }
+      return sommen;
+    },
+    // Whole tens up to 100: 30 + 40, 70 − 20 (the answer at least 10).
+    tientallen() {
+      const sommen = [];
+      for (let a = 10; a <= 90; a += 10) {
+        for (let b = 10; a + b <= 100; b += 10) sommen.push(tweeGetallen(a, '+', b, a + b));
+      }
+      for (let a = 20; a <= 100; a += 10) {
+        for (let b = 10; b <= a - 10; b += 10) sommen.push(tweeGetallen(a, '−', b, a - b));
+      }
+      return sommen;
+    },
+    // Dividing by the tables in `spoor.tafels`, always without remainder: 10 : 2.
+    delen(spoor) {
+      const sommen = [];
+      for (const b of spoor.tafels) {
+        for (let antwoord = 1; antwoord <= 10; antwoord++) sommen.push(tweeGetallen(antwoord * b, ':', b, antwoord));
       }
       return sommen;
     },
@@ -285,7 +337,7 @@
         inHerhaalstapel: ronde.inHerhaalstapel,
         positie: ronde.index + 1,
         aantal: reeks().length,
-        som: { ...huidigeSom() },
+        som: { regel: huidigeSom().regel.slice(), antwoord: huidigeSom().antwoord },
         invoer: ronde.invoer,
         kanTypen: kanTypen(),
         okMogelijk: kanTypen() && ronde.invoer !== '',

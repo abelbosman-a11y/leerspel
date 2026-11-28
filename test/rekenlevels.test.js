@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { maakRekenspel, LEVELS_PER_SPOOR } = require('../js/rekenspel.js');
 const { maakSpel } = require('../js/spel.js');
 const { maakGeheugenOpslag } = require('../js/opslag.js');
-const { vasteRandom, testWoordenlijst } = require('./helpers.js');
+const { vasteRandom, testWoordenlijst, tweeGetallen } = require('./helpers.js');
 
 const SPOREN = {
   tijden: [
@@ -147,7 +147,7 @@ test('subtracting up to 10 never goes below 0', () => {
   const { reken, klok } = maak(maakVoortgang({ hoogsteLevel: { 2: 1 } }));
   reken.startRonde(2, 1);
   while (reken.toestand().fase === 'som') {
-    const { a, teken, b, antwoord } = reken.toestand().som;
+    const { a, teken, b, antwoord } = tweeGetallen(reken.toestand().som);
     assert.equal(teken, '−');
     assert.equal(a - b, antwoord);
     assert.ok(a <= 10 && antwoord >= 0 && b >= 1);
