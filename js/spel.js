@@ -557,5 +557,8 @@
     return { rekenOpslag, spelers, voegSpelerToe, verwijderSpeler, startSpelOpnieuw, kiesSpeler, levels, uitdagingen, stickerboek, startRonde, startUitdaging, stopRonde, plaatsTegel, plaatsTegelIn, haalTegelTerug, drukOk, volgendWoord, toestand };
   }
 
-  return { maakSpel, WOORDEN_PER_RONDE, AANTAL_LEVELS };
+  // The spellen a speler has progress in, for the gezin module's merge rules.
+  const SPELLEN = Object.keys(NIEUWE_VOORTGANG);
+
+  return { maakSpel, WOORDEN_PER_RONDE, AANTAL_LEVELS, OPSLAG_VERSIE, SPELLEN };
 });
