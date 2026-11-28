@@ -280,5 +280,6 @@ var BESTANDEN = [
   "js/opslag.js",
   "js/rekenspel.js",
   "js/scherm.js",
-  "js/spel.js"
+  "js/spel.js",
+  "js/vendor/qrcode.js"
 ];

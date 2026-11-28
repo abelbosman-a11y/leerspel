@@ -23,10 +23,27 @@
     navigator.serviceWorker.register('serviceworker.js', { updateViaCache: 'none' }).catch(() => {});
   }
 
+  // Saving on the device; with a gezin, every save is also shared shortly after (a finished ronde,
+  // a new or deleted speler, a spel started over), so no screen action can forget it.
+  const DELEN_NA_OPSLAAN = 1000; // ms: one share for a burst of saves
+  const lokaleOpslag = maakLocalStorageOpslag();
+  let delenTimer = null;
+  const opslag = {
+    ...lokaleOpslag,
+    bewaar(data) {
+      lokaleOpslag.bewaar(data);
+      clearTimeout(delenTimer);
+      // Taking over the gezin's record also saves; then everything is shared already.
+      delenTimer = setTimeout(() => {
+        if (gezin && gezin.status() === 'niet-gedeeld') deelMetGezin();
+      }, DELEN_NA_OPSLAAN);
+    },
+  };
+
   const spel = maakSpel({
     woordenlijst: window.WOORDENLIJST,
     stickers: window.STICKERS,
-    opslag: maakLocalStorageOpslag(),
+    opslag,
     random: Math.random,
   });
   const reken = maakRekenspel({
@@ -103,6 +120,8 @@
     pagina = nieuwePagina;
     paginaWissels++;
     teken();
+    // Back at the start: show what other devices played meanwhile.
+    if (pagina === 'spelers') deelMetGezin();
   }
 
   // Run `doe` after a pause, unless the speler went to another page in the meantime
@@ -119,7 +138,8 @@
   function deelMetGezin() {
     if (!gezin) return;
     gezin.synchroniseer().then(() => {
-      if (!RUSTIGE_PAGINAS.includes(pagina) || document.querySelector('.vraag-laag')) return;
+      // Not over a parent window, and not over the new-speler form while a name is being typed.
+      if (!RUSTIGE_PAGINAS.includes(pagina) || pagina === 'nieuw' || document.querySelector('.vraag-laag')) return;
       if (pagina !== 'spelers' && !spel.toestand().speler) naar('spelers');
       else teken();
     });
@@ -173,6 +193,14 @@
     return wolk;
   }
 
+  // The link as a QR code picture (js/vendor/qrcode.js, MIT): a phone camera opens it.
+  function qrPlaatje(link) {
+    const qr = window.qrcode(0, 'M'); // 0: as small as the link allows; M: still readable if a bit is hidden
+    qr.addData(link);
+    qr.make();
+    return qr.createDataURL(6, 4); // 6 px per square, and the 4-square white border scanners need
+  }
+
   function gezinsLink() {
     return location.origin + location.pathname + '#gezin=' + gezin.gezinscode();
   }
@@ -196,7 +224,9 @@
       } else {
         const link = gezinsLink();
         vraag.append(
-          maak('p', '', { textContent: 'Open deze link op het andere apparaat:' }),
+          maak('p', '', { textContent: 'Scan deze code met de camera van het andere apparaat:' }),
+          maak('img', 'gezin-qr', { src: qrPlaatje(link), alt: 'QR-code met de link' }),
+          maak('p', '', { textContent: 'Of open deze link daar:' }),
           maak('p', 'gezin-link', { textContent: link }),
         );
         if (navigator.clipboard) {
@@ -743,4 +773,10 @@
   }
   teken();
   deelMetGezin();
+  // Share again when the internet comes back, and when the game comes back to the front (a
+  // phone often keeps the page open in the background for days).
+  window.addEventListener('online', deelMetGezin);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') deelMetGezin();
+  });
 })();

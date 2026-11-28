@@ -36,4 +36,5 @@ files the service worker keeps for offline play (pytest checks it):
 ## Credits
 
 - Pictures (woorden, dieren, stickers, gouden stickers and rekenstickers): [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji), MIT license (`img/LICENSE-fluentui-emoji.txt`).
+- QR codes: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase, MIT license (`js/vendor/LICENSE-qrcode-generator.txt`).
 - Font: [Andika](https://software.sil.org/andika/) by SIL International, SIL Open Font License (`fonts/OFL.txt`).

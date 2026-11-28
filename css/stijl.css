@@ -657,3 +657,4 @@ button {
   border-radius: 12px;
   padding: 8px 12px;
 }
+.vraag .gezin-qr { width: auto; height: auto; max-width: 100%; image-rendering: pixelated; } /* whole pixels per square: scans best */

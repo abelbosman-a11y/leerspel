@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LIJST = ROOT / "data" / "bestanden.js"
-PATRONEN = ["index.html", "css/*.css", "data/*.js", "js/*.js", "fonts/*.ttf", "img/**/*.png"]
+PATRONEN = ["index.html", "css/*.css", "data/*.js", "js/**/*.js", "fonts/*.ttf", "img/**/*.png"]
 
 
 def bestanden(root=ROOT):
