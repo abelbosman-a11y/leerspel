@@ -424,6 +424,54 @@ button {
 }
 .spel-knop .som { font-size: 72px; font-weight: 700; color: var(--blauw-donker); letter-spacing: 4px; }
 
+/* --- rekenspel: the som and the number keys ------------------------------ */
+.som-regel {
+  margin-top: 40px;
+  font-size: 64px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: pre;
+}
+.antwoord {
+  min-width: 110px;
+  height: 92px;
+  padding: 0 10px;
+  border-radius: 20px;
+  border: 3px dashed var(--vakje-rand);
+  background: var(--vakje);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.antwoord.goed { background: #b6ecbf; border: 3px solid var(--goed); }
+.antwoord.juist { background: #d6e8fb; border: 3px solid var(--blauw); color: var(--blauw-donker); }
+.som-sterren { height: 56px; font-size: 44px; }
+.goed .som-sterren { animation: huppel 0.9s ease-in-out; }
+.cijfertoetsen {
+  margin-top: auto;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.toets {
+  height: 76px;
+  border: none;
+  border-radius: 20px;
+  background: var(--tegel);
+  box-shadow: 0 5px 0 var(--tegel-rand);
+  font-size: 40px;
+  font-weight: 700;
+}
+.toets:disabled { opacity: 0.45; cursor: default; }
+.toets.wis { background: var(--kaart); box-shadow: 0 5px 0 var(--stip); }
+.toets.ok-toets { background: var(--goed); box-shadow: 0 5px 0 var(--goed-donker); color: white; }
+.toets.ok-toets:disabled { background: var(--uit); box-shadow: 0 5px 0 #bdb4a6; }
+.toets.verder-toets { background: var(--blauw); box-shadow: 0 5px 0 var(--blauw-donker); color: white; }
+.sterren-totaal { font-size: 48px; font-weight: 700; }
+
 /* --- stickers ---------------------------------------------------------- */
 .boek-knop {
   margin-left: auto;

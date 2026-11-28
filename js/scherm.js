@@ -3,10 +3,11 @@
 (function () {
   'use strict';
 
-  const { maakSpel, maakLocalStorageOpslag } = window.Leerspel;
+  const { maakSpel, maakRekenspel, maakLocalStorageOpslag } = window.Leerspel;
   const WOORD_PLAATJES = 'img/woorden/';
   const DIER_PLAATJES = 'img/dieren/';
   const STICKER_PLAATJES = 'img/stickers/';
+  const FEEST_PLAATJE = 'img/beloning/feest.png'; // the end of a ronde without a sticker
   const DIEREN = ['uil', 'vos', 'leeuw', 'tijger', 'panda', 'konijn', 'hond', 'poes',
     'kikker', 'pinguin', 'eenhoorn', 'koala', 'aap', 'varken', 'hamster', 'beer'];
   const LANG_INDRUKKEN = 700; // ms a speler button must be held to ask for deleting
@@ -21,10 +22,11 @@
     opslag: maakLocalStorageOpslag(),
     random: Math.random,
   });
+  const reken = maakRekenspel({ sporen: window.SPOREN, random: Math.random, klok: () => performance.now() });
   const scherm = document.getElementById('scherm');
 
   // Which page is shown: the speler choice, the new-speler form, the spel choice,
-  // the level choice, the stickerboek, or the game.
+  // the level choice, the stickerboek, the letterspel game, or the rekenspel game.
   let pagina = 'spelers';
   let paginaWissels = 0;
   let pauze = false; // true while the happy animation or the wrong-tegel marks are showing
@@ -75,6 +77,7 @@
     if (pagina === 'spellen') return tekenSpellen();
     if (pagina === 'levels') return tekenLevels();
     if (pagina === 'stickerboek') return tekenStickerboek();
+    if (pagina === 'reken') return tekenReken();
     const t = spel.toestand();
     if (t.fase === 'woord') tekenWoord(t);
     else if (t.fase === 'klaar') tekenEinde(t);
@@ -153,9 +156,10 @@
     letterspel.setAttribute('aria-label', 'Letterspel');
     for (const letter of ['a', 'b', 'c']) letterspel.append(maak('span', 'mini-tegel', { textContent: letter }));
     letterspel.addEventListener('click', () => naar('levels'));
-    const rekenspel = maak('button', 'spel-knop rekenspel', { type: 'button', disabled: true });
+    const rekenspel = maak('button', 'spel-knop rekenspel', { type: 'button' });
     rekenspel.setAttribute('aria-label', 'Rekenspel');
     rekenspel.append(maak('span', 'som', { textContent: '1+2' }));
+    rekenspel.addEventListener('click', () => speelSpoor(1, 1));
     lijst.append(letterspel, rekenspel);
     scherm.append(kop, lijst);
   }
@@ -256,14 +260,20 @@
     scherm.append(knop('terug', '←', 'Terug', () => naar('spelers')), naam, dieren, klaar);
   }
 
-  function tekenWoord(t) {
-    // In the herhaalstapel the dots turn blue and get a ↻ in front: the extra part of the ronde.
-    const voortgang = maak('div', t.inHerhaalstapel ? 'voortgang herhaal' : 'voortgang');
-    if (t.inHerhaalstapel) voortgang.append(maak('span', 'herhaal-teken', { textContent: '↻' }));
-    for (let i = 1; i <= t.aantalWoorden; i++) {
-      const klasse = i < t.positie ? 'stip klaar' : i === t.positie ? 'stip nu' : 'stip';
+  // One dot per woord or som. In the herhaalstapel the dots turn blue and get a ↻ in front:
+  // the extra part of the ronde.
+  function voortgangStippen(positie, aantal, herhaal) {
+    const voortgang = maak('div', herhaal ? 'voortgang herhaal' : 'voortgang');
+    if (herhaal) voortgang.append(maak('span', 'herhaal-teken', { textContent: '↻' }));
+    for (let i = 1; i <= aantal; i++) {
+      const klasse = i < positie ? 'stip klaar' : i === positie ? 'stip nu' : 'stip';
       voortgang.append(maak('span', klasse));
     }
+    return voortgang;
+  }
+
+  function tekenWoord(t) {
+    const voortgang = voortgangStippen(t.positie, t.aantalWoorden, t.inHerhaalstapel);
 
     const plaatje = maak('img', 'plaatje', { src: WOORD_PLAATJES + t.woord.plaatje, alt: '', draggable: false });
 
@@ -415,12 +425,17 @@
   }
 
   function vier() {
+    strooiSterren();
+    vierEnDan(() => spel.volgendWoord());
+  }
+
+  // A right answer: a happy pause with every button off, then `daarna` and a redraw.
+  function vierEnDan(daarna) {
     pauze = true;
     scherm.classList.add('goed');
     scherm.querySelectorAll('button').forEach((b) => (b.disabled = true));
-    strooiSterren();
     straks(PAUZE_NA_GOED, () => {
-      spel.volgendWoord();
+      daarna();
       teken();
     });
   }
@@ -450,7 +465,7 @@
     const einde = maak('div', 'einde');
     const beloning = t.sticker
       ? maak('img', t.gouden ? 'plaatje nieuwe-sticker goud' : 'plaatje nieuwe-sticker', { src: stickerPlaatje(t.sticker), alt: '', draggable: false })
-      : maak('img', 'plaatje', { src: 'img/beloning/feest.png', alt: '', draggable: false });
+      : maak('img', 'plaatje', { src: FEEST_PLAATJE, alt: '', draggable: false });
     einde.append(beloning);
     if (t.nieuwLevel) einde.append(maak('div', 'level nieuw-level', { textContent: String(t.nieuwLevel) }));
     const knoppen = maak('div', 'einde-knoppen');
@@ -459,6 +474,91 @@
       t.doorNaarNieuwLevel
         ? knop('opnieuw', '▶', 'Volgend level', () => speelLevel(t.nieuwLevel))
         : knop('opnieuw', '↻', 'Nog een keer', () => (t.uitdaging ? speelUitdaging(t.uitdaging) : speelLevel(t.level))),
+    );
+    einde.append(knoppen);
+    scherm.append(einde);
+  }
+
+  // --- rekenspel: one som at a time, typed on big number keys -----------------
+
+  function speelSpoor(spoor, level) {
+    reken.startRonde(spoor, level);
+    naar('reken');
+  }
+
+  function tekenReken() {
+    const t = reken.toestand();
+    if (t.fase === 'som') tekenSom(t);
+    else if (t.fase === 'klaar') tekenRekenEinde(t);
+  }
+
+  // The som in big numbers, with the typed answer in the box. After ✓ the sterren appear
+  // (never a clock while she thinks); a wrong answer shows the right one, and → goes on.
+  function tekenSom(t) {
+    const boven = maak('div', 'spel-boven');
+    boven.append(
+      knop('thuis klein', '🏠', 'Stoppen', () => {
+        reken.stopRonde();
+        naar('spellen');
+      }),
+      voortgangStippen(t.positie, t.aantal, t.inHerhaalstapel),
+    );
+
+    const b = t.beantwoord;
+    const antwoord = maak('span', b ? (b.goed ? 'antwoord goed' : 'antwoord juist') : 'antwoord',
+      { textContent: b && !b.goed ? String(b.antwoord) : t.invoer });
+    const regel = maak('div', 'som-regel');
+    regel.append(`${t.som.a} ${t.som.teken} ${t.som.b} = `, antwoord);
+
+    const sterren = maak('div', 'som-sterren', { textContent: b && b.goed ? '⭐'.repeat(b.sterren) : '' });
+
+    const toetsen = maak('div', 'cijfertoetsen');
+    for (const cijfer of [1, 2, 3, 4, 5, 6, 7, 8, 9]) toetsen.append(cijferToets(cijfer, t.kanTypen));
+    const wis = knop('toets wis', '←', 'Weg', () => {
+      reken.wisCijfer();
+      teken();
+    });
+    wis.disabled = !t.kanTypen || t.invoer === '';
+    toetsen.append(wis, cijferToets(0, t.kanTypen));
+
+    if (b && !b.goed) {
+      const verder = knop('toets verder-toets', '→', 'Verder', () => {
+        reken.volgendeSom();
+        teken();
+      });
+      toetsen.append(verder);
+    } else {
+      const ok = knop('toets ok-toets', '✓', 'Klaar', () => {
+        const uitkomst = reken.drukOk().uitkomst;
+        teken();
+        if (uitkomst === 'goed') vierEnDan(() => reken.volgendeSom());
+      });
+      ok.disabled = !t.okMogelijk;
+      toetsen.append(ok);
+    }
+    scherm.append(boven, regel, sterren, toetsen);
+  }
+
+  function cijferToets(cijfer, kanTypen) {
+    const toets = knop('toets', String(cijfer), null, () => {
+      reken.typCijfer(cijfer);
+      teken();
+    });
+    toets.disabled = !kanTypen;
+    return toets;
+  }
+
+  // End of a rekenspel ronde: the sterren earned out of the most possible.
+  function tekenRekenEinde(t) {
+    const einde = maak('div', 'einde');
+    einde.append(
+      maak('img', 'plaatje', { src: FEEST_PLAATJE, alt: '', draggable: false }),
+      maak('div', 'sterren-totaal', { textContent: `⭐ ${t.sterren} / ${t.maxSterren}` }),
+    );
+    const knoppen = maak('div', 'einde-knoppen');
+    knoppen.append(
+      knop('thuis', '🏠', 'Naar huis', () => naar('spellen')),
+      knop('opnieuw', '↻', 'Nog een keer', () => speelSpoor(t.spoor, t.level)),
     );
     einde.append(knoppen);
     scherm.append(einde);

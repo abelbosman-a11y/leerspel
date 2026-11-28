@@ -8,6 +8,7 @@ See `SPEC.md` (user stories 72–74, 77; Second version → Stars, Passing).
 
 **Status:** ready-for-agent
 
+- [ ] The rekenspel module gets the opslag injected (it has none yet), using the speler's `rekenspel` progress
 - [ ] Time limits per level in the sporen data, overridable per spoor
 - [ ] Passing at ≥20 of 24 stars from first attempts only
 - [ ] Opening rules as above, saved in opslag
