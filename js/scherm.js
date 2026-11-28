@@ -17,6 +17,12 @@
   const PAUZE_NA_MIS = 900; // ms wrong tegels stay marked before they go back
   const MAX_KLANKEN_GROOT = 5; // more vakjes or tegels than this in a row: smaller tiles (long woorden, see the woordenlijst checks)
 
+  // Online, a service worker keeps a copy of the game so it also opens without internet
+  // (serviceworker.js). Not for the local file: browsers don't allow it on file://.
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('serviceworker.js').catch(() => {});
+  }
+
   const spel = maakSpel({
     woordenlijst: window.WOORDENLIJST,
     stickers: window.STICKERS,

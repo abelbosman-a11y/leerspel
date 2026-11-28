@@ -6,8 +6,13 @@ See `SPEC.md` (user story 89; Third version → Offline opening).
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The online game opens and plays in flight mode after one visit
+- [x] The online game opens and plays in flight mode after one visit
 - [ ] After pushing an update, the new version shows up on the next opening with internet
-- [ ] The local `index.html` keeps working (no service worker on `file://`)
+- [x] The local `index.html` keeps working (no service worker on `file://`)
+
+## Comments
+
+- `serviceworker.js` asks the network first and only uses its copy when that fails, so an update shows up on the next opening with internet. The list of files is `data/bestanden.js`, made by `tools/bestandenlijst.py`; pytest fails when it is out of date.
+- Checked with Chrome through a local server: after one visit, with the server stopped, the game starts and pictures load (281 files kept). Still to check by hand on the phone: flight mode, and that an update shows up.

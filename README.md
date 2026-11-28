@@ -7,6 +7,7 @@ See `SPEC.md` for what it does and `GLOSSARY.md` for the words we use.
 ## Play
 
 Online: **https://abelbosman-a11y.github.io/leerspel/** (GitHub Pages, updated on every push to `main`).
+After one visit it also opens without internet (a service worker keeps a copy of the game).
 
 Or offline: open `index.html` in a browser (double-click it). No installation or internet needed.
 
@@ -26,6 +27,11 @@ picture, its klanken spell the woord, no duplicates, enough woorden per level, a
 the early levels only use their own klank patterns:
 
     python -m pytest test
+
+After adding or removing a file of the game (a picture, a script), update the list of
+files the service worker keeps for offline play (pytest checks it):
+
+    python tools/bestandenlijst.py
 
 ## Credits
 
