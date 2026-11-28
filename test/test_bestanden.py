@@ -3,6 +3,7 @@
 Run from the project folder:  python -m pytest test
 """
 
+import re
 import sys
 
 from test_woordenlijst import ROOT
@@ -19,8 +20,7 @@ def test_the_offline_list_has_the_page_and_every_script_it_loads():
     lijst = LIJST.read_text(encoding="utf-8")
     pagina = (ROOT / "index.html").read_text(encoding="utf-8")
     assert '"index.html"' in lijst
-    for regel in pagina.splitlines():
-        for soort in ('src="', 'href="'):
-            if soort in regel:
-                bestand = regel.split(soort)[1].split('"')[0]
-                assert f'"{bestand}"' in lijst, bestand
+    geladen = re.findall(r'(?:src|href)="([^"#:]+)"', pagina)
+    assert geladen, "the page loads scripts and a stylesheet"
+    for bestand in geladen:
+        assert f'"{bestand}"' in lijst, bestand

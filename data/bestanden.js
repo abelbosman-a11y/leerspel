@@ -1,5 +1,3 @@
-// Every file the game needs offline, for the service worker (serviceworker.js).
-// Made by tools/bestandenlijst.py; run it again after adding or removing a file.
 var BESTANDEN = [
   "css/stijl.css",
   "data/bestanden.js",

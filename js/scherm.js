@@ -20,7 +20,7 @@
   // Online, a service worker keeps a copy of the game so it also opens without internet
   // (serviceworker.js). Not for the local file: browsers don't allow it on file://.
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('serviceworker.js').catch(() => {});
+    navigator.serviceWorker.register('serviceworker.js', { updateViaCache: 'none' }).catch(() => {});
   }
 
   const spel = maakSpel({

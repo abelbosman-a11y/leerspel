@@ -21,11 +21,8 @@ def bestanden(root=ROOT):
 
 
 def tekst(root=ROOT):
-    return (
-        "// Every file the game needs offline, for the service worker (serviceworker.js).\n"
-        "// Made by tools/bestandenlijst.py; run it again after adding or removing a file.\n"
-        "var BESTANDEN = " + json.dumps(bestanden(root), indent=2) + ";\n"
-    )
+    # One `var` statement with strict JSON, like every data file (docs/adr/0001).
+    return "var BESTANDEN = " + json.dumps(bestanden(root), indent=2) + ";\n"
 
 
 if __name__ == "__main__":
