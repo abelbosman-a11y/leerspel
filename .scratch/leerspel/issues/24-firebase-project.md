@@ -6,14 +6,15 @@ See `SPEC.md` (user story 90; Third version → Gezin and gezinscode, Talking to
 
 **Blocked by:** none
 
-**Status:** ready-for-human (the parent still has to publish the rules)
+**Status:** done
 
 - [x] Step-by-step guide written for the parent (Dutch, what to click)
 - [x] Firebase project with Firestore in Europe created by the parent; project id handed over
-- [ ] `firestore.rules` written and published; get/write by id works, listing and short ids are refused (checked with `fetch`/curl)
+- [x] `firestore.rules` written and published; get/write by id works, listing and short ids are refused (checked with `fetch`/curl)
 - [x] `data/firebase.js` with the project id (no API key needed for the REST API)
 
 ## Comments
 
 - Project `leerspel-50433`. The Firestore REST API works without an API key: the rules decide what is allowed. So there is no key to restrict either.
 - `firestore.rules` is in the repository; the parent pastes it into Firebase → Firestore Database → Rules and presses Publish. On 2026-11-28 every request was still refused (rules not published yet).
+- Rules published by the parent. Checked with curl: an unknown long code reads as 404; create, conditional update, and both kinds of lost race (409 ALREADY_EXISTS, 400 FAILED_PRECONDITION) behave as the code expects; extra fields, short codes, listing and deleting are refused (403); the PATCH preflight from GitHub Pages is allowed.
