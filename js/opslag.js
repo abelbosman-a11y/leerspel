@@ -38,6 +38,11 @@
   // - If the browser blocks or fills local storage (strict privacy settings, private mode),
   //   the game keeps working for this session with an in-memory opslag.
   function maakLocalStorageOpslag() {
+    // Ask the browser to keep this site's storage even when the device runs low on space.
+    // The browser may say no or not support it; the game works the same either way.
+    if (typeof navigator !== 'undefined' && navigator.storage && navigator.storage.persist) {
+      navigator.storage.persist().catch(() => {});
+    }
     const reserve = maakGeheugenOpslag();
     let werkt = true;
     return {
