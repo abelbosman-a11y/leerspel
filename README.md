@@ -1,11 +1,17 @@
 # Woorden bouwen (Leerspel)
 
-A Dutch spelling game for groep 3: see a picture, build the word from klank-tegels.
+A Dutch learning game for groep 3: in the letterspel you see a picture and build the
+word from klank-tegels; in the rekenspel you answer sommen on sporen that get harder.
 See `SPEC.md` for what it does and `GLOSSARY.md` for the words we use.
 
 ## Play
 
-Open `index.html` in a browser (double-click it). No installation or internet needed.
+Online: **https://abelbosman-a11y.github.io/leerspel/** (GitHub Pages, updated on every push to `main`).
+
+Or offline: open `index.html` in a browser (double-click it). No installation or internet needed.
+
+Progress is saved in the browser, per address and per browser: the online game, the local
+file, Edge and Chrome each keep their own progress, and it does not move between them.
 
 ## Test
 
