@@ -6,10 +6,17 @@ See `SPEC.md` (user stories 81–84; Third version → Gezin, Talking to Firebas
 
 **Blocked by:** 24, 26
 
-**Status:** ready-for-agent
+**Status:** ready-for-human (only the check against the real Firestore is left, once the rules are published)
 
-- [ ] ☁️ (long press) → parent screen → "Op meer apparaten spelen" makes the gezin and shows the link
-- [ ] Opening the link links the device and merges its progress; the code is gone from the address bar
-- [ ] Sync on opening the game, with a conditional write that retries when another device wrote first
-- [ ] No ☁️ on the local `index.html`
+- [x] ☁️ (long press) → parent screen → "Op meer apparaten spelen" makes the gezin and shows the link
+- [x] Opening the link links the device and merges its progress; the code is gone from the address bar
+- [x] Sync on opening the game, with a conditional write that retries when another device wrote first
+- [x] No ☁️ on the local `index.html`
 - [ ] Checked with two browsers against the real Firestore
+
+## Comments
+
+- `maakGezinsSync` and `maakFirestoreWolk` in `js/gezin.js`; the spel module got `record()` and `neemOver()` (it still owns the record, ADR 0002). Tested with a pretend database (`test/gezin.test.js`) and a pretend `fetch` (`test/firestore.test.js`).
+- Checked in Chrome with two separate browser profiles and a pretend Firestore in between, through the real buttons: the phone opening the link gets the laptop's spelers, its own Sam becomes one Sam with the highest level, the code leaves the address bar, and the laptop gets everything on its next opening.
+- After review: matching by name and dier stays on until a device has merged with a record already in the gezin, also on the device that made it (a gezin made offline could otherwise give two Sams). Progress from other devices is only taken over on screens outside a ronde (not on the end screen); a speler deleted elsewhere sends the screen back to the spelers.
+- Opening the link of another gezin moves the device to that gezin (its progress goes along). Not asked for either way; accepted.

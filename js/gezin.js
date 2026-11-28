@@ -10,7 +10,7 @@
 })(typeof self !== 'undefined' ? self : this, function (spel) {
   'use strict';
 
-  const { OPSLAG_VERSIE, SPELLEN } = spel;
+  const { OPSLAG_VERSIE, SPELLEN, willekeurigeCode } = spel;
 
   const kopie = (x) => JSON.parse(JSON.stringify(x));
 
@@ -120,5 +120,149 @@
     return { versie: OPSLAG_VERSIE, spelers, verwijderd: [...verwijderd] };
   }
 
-  return { voegSamen };
+  // --- the gezinscode and the link ----------------------------------------------
+
+  const CODE_LENGTE = 28; // the database rules ask for at least 24
+  const LINK_CODE = /^#gezin=([a-z0-9]{24,64})$/;
+
+  // A new gezinscode: long and random, so it can't be guessed.
+  const maakGezinscode = () => willekeurigeCode(CODE_LENGTE);
+
+  // The gezinscode in a link's `#gezin=...` part (location.hash), or null.
+  function gezinscodeUitLink(hash) {
+    const gevonden = LINK_CODE.exec(hash || '');
+    return gevonden ? gevonden[1] : null;
+  }
+
+  // --- syncing --------------------------------------------------------------------
+
+  const POGINGEN = 5; // writes that lose the race to another device are tried again this often
+
+  // The same text for the same content, whatever the order of an object's keys.
+  function alsTekst(x) {
+    if (Array.isArray(x)) return '[' + x.map(alsTekst).join(',') + ']';
+    if (x && typeof x === 'object') {
+      return '{' + Object.keys(x).sort().map((k) => JSON.stringify(k) + ':' + alsTekst(x[k])).join(',') + '}';
+    }
+    return JSON.stringify(x);
+  }
+
+  const zelfde = (a, b) => alsTekst(a) === alsTekst(b);
+
+  // Shares one device's progress with its gezin. `wolk` stores one record per gezinscode (the
+  // real one is maakFirestoreWolk); `spel` is the spel module, which owns the device's record;
+  // `gezinsGeheugen` keeps { code, nogKoppelen } on the device; `magVervangen()` says whether the
+  // device's record may be replaced now (not while a ronde is being played).
+  // `nogKoppelen` stays on until this device has merged with a record already in the gezin, also
+  // on the device that made the gezin: if it was made offline, another device may be first in the
+  // database, and the same child must still become one speler.
+  function maakGezinsSync({ wolk, spel, gezinsGeheugen, magVervangen = () => true, maakCode = maakGezinscode }) {
+    let gedeeld = null; // the record as it was last shared with the gezin, on this page
+    let bezig = null; // the sync that is running, so two never run at once
+
+    function gezinscode() {
+      const gezin = gezinsGeheugen.laad();
+      return gezin ? gezin.code : null;
+    }
+
+    // 'geen-gezin', 'gedeeld' (everything on this device is in the gezin) or 'niet-gedeeld'.
+    function status() {
+      if (!gezinscode()) return 'geen-gezin';
+      if (!gedeeld) return 'niet-gedeeld';
+      return zelfde(voegSamen(gedeeld, spel.record()), gedeeld) ? 'gedeeld' : 'niet-gedeeld';
+    }
+
+    // This device joins the gezin of `code`; its progress is merged in with the next sync.
+    function koppel(code) {
+      gezinsGeheugen.bewaar({ code, nogKoppelen: true });
+      gedeeld = null;
+    }
+
+    // This device starts a gezin with its own progress. Returns the new gezinscode.
+    async function maakGezin() {
+      const code = maakCode();
+      gezinsGeheugen.bewaar({ code, nogKoppelen: true });
+      gedeeld = null;
+      await synchroniseer();
+      return code;
+    }
+
+    // Read the gezin, merge, write back if anything is new (only if nobody wrote in between,
+    // otherwise again), then take the result over on the device. Without internet nothing
+    // changes on the device: it plays on and shares next time. Returns the status.
+    async function deel() {
+      const gezin = gezinsGeheugen.laad();
+      if (!gezin) return 'geen-gezin';
+      try {
+        for (let poging = 0; poging < POGINGEN; poging++) {
+          const online = await wolk.lees(gezin.code);
+          const samen = online ? voegSamen(online.record, spel.record(), { koppelen: gezin.nogKoppelen }) : spel.record();
+          if (!online || !zelfde(samen, online.record)) {
+            const geschreven = await wolk.schrijf(gezin.code, samen, online ? online.versie : null);
+            if (geschreven.conflict) continue;
+          }
+          gedeeld = samen;
+          if (gezin.nogKoppelen && online) gezinsGeheugen.bewaar({ code: gezin.code, nogKoppelen: false });
+          if (magVervangen()) {
+            // Anything played while this sync was waiting is kept too.
+            const nu = voegSamen(samen, spel.record());
+            if (!zelfde(nu, spel.record())) spel.neemOver(nu);
+          }
+          return status();
+        }
+        return 'niet-gedeeld';
+      } catch (e) {
+        // Mostly no internet: play on and share next time. Logged, so a real bug can be found.
+        console.warn('Delen met het gezin lukte niet:', e);
+        return 'niet-gedeeld';
+      }
+    }
+
+    function synchroniseer() {
+      if (bezig) return bezig.then(synchroniseer);
+      bezig = deel().finally(() => {
+        bezig = null;
+      });
+      return bezig;
+    }
+
+    return { gezinscode, status, koppel, maakGezin, synchroniseer };
+  }
+
+  // --- Firestore -------------------------------------------------------------------
+
+  // The gezin records in Firestore, through its REST API with plain `fetch` (docs/adr/0003).
+  // One document `gezinnen/<code>` with one field: the record as JSON text. The document's
+  // updateTime is its version: a write only goes through if nobody wrote since it was read.
+  function maakFirestoreWolk({ projectId, fetch = (...args) => globalThis.fetch(...args) }) {
+    const basis = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/gezinnen/`;
+
+    async function lees(code) {
+      const antwoord = await fetch(basis + code);
+      if (antwoord.status === 404) return null;
+      if (!antwoord.ok) throw new Error('Firestore gaf ' + antwoord.status);
+      const document = await antwoord.json();
+      return { record: JSON.parse(document.fields.record.stringValue), versie: document.updateTime };
+    }
+
+    async function schrijf(code, record, versie) {
+      const voorwaarde = versie === null
+        ? 'currentDocument.exists=false'
+        : 'currentDocument.updateTime=' + encodeURIComponent(versie);
+      const antwoord = await fetch(basis + code + '?' + voorwaarde, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields: { record: { stringValue: JSON.stringify(record) } } }),
+      });
+      const inhoud = await antwoord.json();
+      if (antwoord.ok) return { versie: inhoud.updateTime };
+      const fout = inhoud && inhoud.error && inhoud.error.status;
+      if (['FAILED_PRECONDITION', 'ALREADY_EXISTS', 'ABORTED'].includes(fout)) return { conflict: true };
+      throw new Error('Firestore gaf ' + antwoord.status + ' ' + fout);
+    }
+
+    return { lees, schrijf };
+  }
+
+  return { voegSamen, maakGezinsSync, maakGezinscode, gezinscodeUitLink, maakFirestoreWolk };
 });

@@ -12,7 +12,7 @@
   const MAX_OEFENWOORDEN_PER_RONDE = 3;
   const GOED_OP_RIJ_OM_TE_LEREN = 2; // right first time this many times in a row: no longer an oefenwoord
   const OPSLAG_VERSIE = 3;
-  const ID_TEKENS = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  const CODE_TEKENS = 'abcdefghijklmnopqrstuvwxyz0123456789';
   const ID_LENGTE = 16;
 
   // Everything that is saved: all spelers and their progress, as one versioned record (version 3):
@@ -43,12 +43,15 @@
     return Object.fromEntries(Object.keys(NIEUWE_VOORTGANG).map((spelNaam) => [spelNaam, 0]));
   }
 
-  // A speler id no other device will make: random, from the crypto randomness that every
-  // browser (also on file://) and Node have.
-  function willekeurigeId() {
-    const bytes = globalThis.crypto.getRandomValues(new Uint8Array(ID_LENGTE));
-    return Array.from(bytes, (b) => ID_TEKENS[b % ID_TEKENS.length]).join('');
+  // A random code of lowercase letters and digits that no other device will make, from the
+  // crypto randomness that every browser (also on file://) and Node have. Used for speler ids
+  // and, by js/gezin.js, for gezinscodes.
+  function willekeurigeCode(lengte) {
+    const bytes = globalThis.crypto.getRandomValues(new Uint8Array(lengte));
+    return Array.from(bytes, (b) => CODE_TEKENS[b % CODE_TEKENS.length]).join('');
   }
+
+  const willekeurigeId = () => willekeurigeCode(ID_LENGTE);
 
   // Version 1 (before the rekenspel) kept the letterspel progress on the speler itself.
   function vanVersie1(oud) {
@@ -100,7 +103,9 @@
   // `klok` tells the time (ms); both can be injected so tests know what they get.
   function maakSpel({ woordenlijst, stickers = [], opslag, random, maakId = willekeurigeId, klok = () => Date.now() }) {
     const geladen = opslag.laad();
-    const { record: opgeslagen, gemigreerd } = leesOpgeslagen(geladen, maakId);
+    const gelezen = leesOpgeslagen(geladen, maakId);
+    let opgeslagen = gelezen.record;
+    const gemigreerd = gelezen.gemigreerd;
     // After an update the old record is kept aside first. If even that can't be written, nothing
     // is saved this session: the old record stays as it is, rather than risk losing it.
     let opslaan = true;
@@ -152,6 +157,22 @@
         letterVoortgang = record.letterspel;
         ronde = null;
       }
+      bewaar();
+    }
+
+    // A copy of the saved record, for sharing it with the gezin (js/gezin.js).
+    function record() {
+      return JSON.parse(JSON.stringify(opgeslagen));
+    }
+
+    // Takes over a record merged with the gezin's (js/gezin.js), and saves it. The chosen speler
+    // stays chosen while they are still there. The caller makes sure no ronde is being played.
+    function neemOver(nieuw) {
+      if (nieuw.versie !== OPSLAG_VERSIE) throw new Error('Onbekende opslagversie: ' + nieuw.versie);
+      opgeslagen = JSON.parse(JSON.stringify(nieuw));
+      speler = (speler && opgeslagen.spelers.find((s) => s.id === speler.id)) || null;
+      letterVoortgang = speler && speler.letterspel;
+      if (!speler) ronde = null;
       bewaar();
     }
 
@@ -554,11 +575,11 @@
       bewaar,
     };
 
-    return { rekenOpslag, spelers, voegSpelerToe, verwijderSpeler, startSpelOpnieuw, kiesSpeler, levels, uitdagingen, stickerboek, startRonde, startUitdaging, stopRonde, plaatsTegel, plaatsTegelIn, haalTegelTerug, drukOk, volgendWoord, toestand };
+    return { record, neemOver, rekenOpslag, spelers, voegSpelerToe, verwijderSpeler, startSpelOpnieuw, kiesSpeler, levels, uitdagingen, stickerboek, startRonde, startUitdaging, stopRonde, plaatsTegel, plaatsTegelIn, haalTegelTerug, drukOk, volgendWoord, toestand };
   }
 
   // The spellen a speler has progress in, for the gezin module's merge rules.
   const SPELLEN = Object.keys(NIEUWE_VOORTGANG);
 
-  return { maakSpel, WOORDEN_PER_RONDE, AANTAL_LEVELS, OPSLAG_VERSIE, SPELLEN };
+  return { maakSpel, willekeurigeCode, WOORDEN_PER_RONDE, AANTAL_LEVELS, OPSLAG_VERSIE, SPELLEN };
 });

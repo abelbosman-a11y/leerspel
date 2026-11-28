@@ -626,3 +626,34 @@ button {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* --- the ☁️ of the gezin (for the parent, behind a long press) --------------- */
+.wolk {
+  align-self: flex-end;
+  position: relative;
+  width: 48px;
+  height: 48px;
+  font-size: 28px;
+  line-height: 1;
+  background: none;
+  border: none;
+  opacity: 0.7;
+}
+.wolk.niet-gedeeld::after { /* a stripe: not everything is shared yet */
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 50%;
+  border-top: 3px solid #b0453a;
+  transform: rotate(-35deg);
+}
+.vraag.gezin p { margin: 0 0 16px; }
+.gezin-link {
+  font-size: 14px;
+  word-break: break-all;
+  user-select: all;
+  background: var(--stip);
+  border-radius: 12px;
+  padding: 8px 12px;
+}

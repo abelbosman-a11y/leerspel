@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  const { maakSpel, maakRekenspel, maakLocalStorageOpslag } = window.Leerspel;
+  const { maakSpel, maakRekenspel, maakLocalStorageOpslag, maakGezinsSync, maakFirestoreWolk, gezinscodeUitLink } = window.Leerspel;
   const WOORD_PLAATJES = 'img/woorden/';
   const DIER_PLAATJES = 'img/dieren/';
   const STICKER_PLAATJES = 'img/stickers/';
@@ -37,6 +37,38 @@
     voortgang: spel.rekenOpslag,
   });
   const scherm = document.getElementById('scherm');
+
+  // Pages outside a ronde: progress from other devices may show up there straight away.
+  const RUSTIGE_PAGINAS = ['spelers', 'nieuw', 'spellen', 'levels', 'stickerboek', 'rekenstickerboek', 'sporen'];
+
+  // --- the gezin: the same spelers and progress on every linked device (js/gezin.js) ----
+  // Only online: the local file plays on its own, without a ☁️.
+  const GEZIN_SLEUTEL = 'leerspel-gezin';
+  const gezinsGeheugen = {
+    laad() {
+      try {
+        return JSON.parse(localStorage.getItem(GEZIN_SLEUTEL));
+      } catch (e) {
+        return null;
+      }
+    },
+    bewaar(gezin) {
+      try {
+        localStorage.setItem(GEZIN_SLEUTEL, JSON.stringify(gezin));
+      } catch (e) {
+        // Storage blocked: the device just isn't linked after a reload.
+      }
+    },
+  };
+  const gezin = location.protocol.startsWith('http') && window.FIREBASE
+    ? maakGezinsSync({
+      wolk: maakFirestoreWolk({ projectId: window.FIREBASE.projectId }),
+      spel,
+      gezinsGeheugen,
+      // Progress from other devices never changes a ronde that is being played or just ended.
+      magVervangen: () => RUSTIGE_PAGINAS.includes(pagina),
+    })
+    : null;
 
   // Which page is shown: the speler choice, the new-speler form, the spel choice,
   // the level choice, the stickerboek, the letterspel game, the sporen choice, or the rekenspel game.
@@ -82,6 +114,17 @@
     }, ms);
   }
 
+  // Share with the gezin, then redraw if the page may show what came in. If the chosen speler
+  // was deleted on another device, back to the spelers.
+  function deelMetGezin() {
+    if (!gezin) return;
+    gezin.synchroniseer().then(() => {
+      if (!RUSTIGE_PAGINAS.includes(pagina) || document.querySelector('.vraag-laag')) return;
+      if (pagina !== 'spelers' && !spel.toestand().speler) naar('spelers');
+      else teken();
+    });
+  }
+
   function teken() {
     pauze = false;
     scherm.replaceChildren();
@@ -116,7 +159,57 @@
       lijst.append(spelerKnop);
     }
     lijst.append(knop('speler nieuw', '+', 'Nieuwe speler', () => naar('nieuw')));
+    if (gezin) scherm.append(wolkKnop());
     scherm.append(lijst);
+  }
+
+  // --- the ☁️: for the parent, behind a long press ----------------------------
+
+  // Shows whether everything on this device is shared with the gezin (a stripe: not yet).
+  function wolkKnop() {
+    const status = gezin.status();
+    const wolk = knop('wolk ' + status, '☁️', status === 'niet-gedeeld' ? 'Nog niet gedeeld' : 'Op meer apparaten spelen');
+    bijTikOfLangIndrukken(wolk, () => {}, toonGezin);
+    return wolk;
+  }
+
+  function gezinsLink() {
+    return location.origin + location.pathname + '#gezin=' + gezin.gezinscode();
+  }
+
+  // The parent screen: start a gezin, or show how to link another device.
+  function toonGezin() {
+    const { vraag, sluit } = ouderVenster('gezin');
+
+    function tekenInhoud() {
+      vraag.replaceChildren();
+      const knoppen = maak('div', 'vraag-knoppen');
+      if (!gezin.gezinscode()) {
+        vraag.append(maak('p', '', { textContent: 'Op meer apparaten spelen? Dan zijn alle spelers en hun voortgang op elk apparaat hetzelfde.' }));
+        knoppen.append(
+          knop('nee', 'Nee', null, sluit),
+          knop('ja', 'Op meer apparaten spelen', null, () => {
+            gezin.maakGezin().then(tekenInhoud);
+            tekenInhoud();
+          }),
+        );
+      } else {
+        const link = gezinsLink();
+        vraag.append(
+          maak('p', '', { textContent: 'Open deze link op het andere apparaat:' }),
+          maak('p', 'gezin-link', { textContent: link }),
+        );
+        if (navigator.clipboard) {
+          const kopieer = knop('nee', 'Kopieer link', null, () => {
+            navigator.clipboard.writeText(link).then(() => { kopieer.textContent = 'Gekopieerd'; }, () => {});
+          });
+          knoppen.append(kopieer);
+        }
+        knoppen.append(knop('ja', 'Klaar', null, sluit));
+      }
+      vraag.append(knoppen);
+    }
+    tekenInhoud();
   }
 
   // A tap does `bijTik`; holding the button down does `bijLang` instead (the click that follows
@@ -159,26 +252,35 @@
       'Ja, opnieuw', () => spel.startSpelOpnieuw(speler.id, spelNaam));
   }
 
+  // A window for the parent over the page. `sluit()` closes it and redraws the page.
+  function ouderVenster(klasse = '') {
+    const laag = maak('div', 'vraag-laag');
+    const vraag = maak('div', ('vraag ' + klasse).trim());
+    laag.append(vraag);
+    document.body.append(laag);
+    const sluit = () => {
+      laag.remove();
+      teken();
+    };
+    return { vraag, sluit };
+  }
+
   // A question for the parent: Nee closes it, the ja-button does `bijJa` and redraws.
   function vraagOuder(speler, tekst, jaTekst, bijJa) {
-    const laag = maak('div', 'vraag-laag');
-    const vraag = maak('div', 'vraag');
+    const { vraag, sluit } = ouderVenster();
+    const knoppen = maak('div', 'vraag-knoppen');
+    knoppen.append(
+      knop('nee', 'Nee', null, sluit),
+      knop('ja', jaTekst, null, () => {
+        bijJa();
+        sluit();
+      }),
+    );
     vraag.append(
       maak('img', '', { src: dierPlaatje(speler.dier), alt: '' }),
       maak('p', '', { textContent: tekst }),
+      knoppen,
     );
-    const knoppen = maak('div', 'vraag-knoppen');
-    knoppen.append(
-      knop('nee', 'Nee', null, () => laag.remove()),
-      knop('ja', jaTekst, null, () => {
-        bijJa();
-        laag.remove();
-        teken();
-      }),
-    );
-    vraag.append(knoppen);
-    laag.append(vraag);
-    document.body.append(laag);
   }
 
   // --- spel choice: the letterspel or the rekenspel ----------------------------
@@ -630,5 +732,15 @@
     scherm.append(einde);
   }
 
+  // Opened from a gezin's link (or its QR code): link this device, and take the code out of the
+  // address bar so it isn't shared further by accident.
+  if (gezin) {
+    const code = gezinscodeUitLink(location.hash);
+    if (code) {
+      if (code !== gezin.gezinscode()) gezin.koppel(code);
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  }
   teken();
+  deelMetGezin();
 })();

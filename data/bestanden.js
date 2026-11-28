@@ -1,6 +1,7 @@
 var BESTANDEN = [
   "css/stijl.css",
   "data/bestanden.js",
+  "data/firebase.js",
   "data/rekenstickers.js",
   "data/sporen.js",
   "data/stickers.js",
