@@ -51,8 +51,9 @@
   // `voortgang`: the chosen speler's rekenspel progress. `lees()` gives it (an object this module
   // fills in, or null without a speler) and `bewaar()` saves it. The spel module owns the saved
   // record of all spelers, so both spellen save into the same record without overwriting each other.
-  // Progress: { hoogsteLevel: { <spoor>: <highest open level> } }.
-  function maakRekenspel({ sporen, random, klok, voortgang }) {
+  // Progress: { hoogsteLevel: { <spoor>: <highest open level> }, stickers: [...] }.
+  // `stickers`: the rekenspel's own sticker set, one of which every finished ronde earns.
+  function maakRekenspel({ sporen, stickers = [], random, klok, voortgang }) {
     let ronde = null;
 
     // The highest open level of a spoor: level 1 of spoor 1 is open from the start.
@@ -69,6 +70,29 @@
       v.hoogsteLevel = v.hoogsteLevel || {};
       v.hoogsteLevel[spoorNummer] = level;
       return true;
+    }
+
+    // --- stickers: one for every finished ronde, passed or not; new ones first ---
+
+    function verzameld() {
+      const v = voortgang.lees();
+      return (v && v.stickers) || [];
+    }
+
+    function geefSticker() {
+      if (stickers.length === 0) return null;
+      const nieuw = stickers.filter((s) => !verzameld().includes(s));
+      const keuze = nieuw.length > 0 ? nieuw : stickers;
+      const sticker = keuze[Math.floor(random() * keuze.length)];
+      const v = voortgang.lees();
+      v.stickers = verzameld().concat(sticker);
+      voortgang.bewaar();
+      return sticker;
+    }
+
+    // The chosen speler's rekenspel stickerboek: every sticker with how often they have it.
+    function stickerboek() {
+      return stickers.map((sticker) => ({ sticker, aantal: verzameld().filter((s) => s === sticker).length }));
     }
 
     // All sporen in order, each with its example som and its levels, open or not.
@@ -140,6 +164,7 @@
         sterren: 0,
         gehaald: false,
         nieuweLevels: [],
+        sticker: null,
       };
       zetSomKlaar();
     }
@@ -198,8 +223,12 @@
         ronde.herhaalstapel = ronde.fouten.slice();
         ronde.index = 0;
       }
-      if (reeksOp()) verwerkGehaald();
-      else zetSomKlaar();
+      if (reeksOp()) {
+        verwerkGehaald();
+        ronde.sticker = geefSticker();
+      } else {
+        zetSomKlaar();
+      }
     }
 
     function toestand() {
@@ -212,6 +241,7 @@
           sterren: ronde.sterren,
           maxSterren: ronde.sommen.length * STERREN_PER_SOM,
           gehaald: ronde.gehaald,
+          sticker: ronde.sticker,
           nieuweLevels: ronde.nieuweLevels.map((l) => ({ ...l })),
           // For the end screen: the next level of this spoor if it just opened, and new sporen.
           volgendLevel: ronde.nieuweLevels.find((l) => l.spoor === ronde.spoor) || null,
@@ -234,7 +264,7 @@
       };
     }
 
-    return { sporenOverzicht, startRonde, stopRonde, typCijfer, wisCijfer, drukOk, volgendeSom, toestand };
+    return { sporenOverzicht, stickerboek, startRonde, stopRonde, typCijfer, wisCijfer, drukOk, volgendeSom, toestand };
   }
 
   return { maakRekenspel, SOMMEN_PER_RONDE, LEVELS_PER_SPOOR };

@@ -7,6 +7,7 @@
   const WOORD_PLAATJES = 'img/woorden/';
   const DIER_PLAATJES = 'img/dieren/';
   const STICKER_PLAATJES = 'img/stickers/';
+  const REKENSTICKER_PLAATJES = 'img/rekenstickers/';
   const FEEST_PLAATJE = 'img/beloning/feest.png'; // the end of a ronde without a sticker
   const DIEREN = ['uil', 'vos', 'leeuw', 'tijger', 'panda', 'konijn', 'hond', 'poes',
     'kikker', 'pinguin', 'eenhoorn', 'koala', 'aap', 'varken', 'hamster', 'beer'];
@@ -24,6 +25,7 @@
   });
   const reken = maakRekenspel({
     sporen: window.SPOREN,
+    stickers: window.REKENSTICKERS,
     random: Math.random,
     klok: () => performance.now(),
     voortgang: spel.rekenOpslag,
@@ -47,9 +49,10 @@
     return DIER_PLAATJES + dier + '.png';
   }
 
-  function stickerPlaatje(sticker) {
-    return STICKER_PLAATJES + sticker + '.png';
-  }
+  // Each spel keeps its sticker pictures in its own folder.
+  const plaatjeIn = (map) => (sticker) => map + sticker + '.png';
+  const stickerPlaatje = plaatjeIn(STICKER_PLAATJES);
+  const rekenstickerPlaatje = plaatjeIn(REKENSTICKER_PLAATJES);
 
   function knop(klasse, tekst, label, bijTik) {
     const el = maak('button', klasse, { textContent: tekst, type: 'button' });
@@ -81,7 +84,8 @@
     if (pagina === 'nieuw') return tekenNieuweSpeler();
     if (pagina === 'spellen') return tekenSpellen();
     if (pagina === 'levels') return tekenLevels();
-    if (pagina === 'stickerboek') return tekenStickerboek();
+    if (pagina === 'stickerboek') return tekenStickerboek(spel.stickerboek(), stickerPlaatje, 'levels');
+    if (pagina === 'rekenstickerboek') return tekenStickerboek(reken.stickerboek(), rekenstickerPlaatje, 'sporen');
     if (pagina === 'reken') return tekenReken();
     if (pagina === 'sporen') return tekenSporen();
     const t = spel.toestand();
@@ -227,13 +231,14 @@
   }
 
   // --- stickerboek: collected stickers in colour, the rest still to collect ---
+  // Each spel has its own: `plaatje` finds a sticker's picture, `terugNaar` is the page ← goes to.
 
-  function tekenStickerboek() {
-    const kop = spelerKop('Terug', 'levels');
+  function tekenStickerboek(stickers, plaatje, terugNaar) {
+    const kop = spelerKop('Terug', terugNaar);
     const boek = maak('div', 'stickerboek');
-    for (const { sticker, aantal, gouden } of spel.stickerboek()) {
+    for (const { sticker, aantal, gouden } of stickers) {
       const vak = maak('div', ['sticker', aantal ? '' : 'nog-niet', gouden ? 'goud' : ''].join(' ').trim());
-      vak.append(maak('img', '', { src: stickerPlaatje(sticker), alt: '', draggable: false }));
+      vak.append(maak('img', '', { src: plaatje(sticker), alt: '', draggable: false }));
       if (aantal > 1) vak.append(maak('span', 'aantal', { textContent: '×' + aantal }));
       boek.append(vak);
     }
@@ -494,7 +499,7 @@
 
   // The sporen: one row per spoor, its example som and its 4 levels (locked ones locked).
   function tekenSporen() {
-    const kop = spelerKop('Ander spel', 'spellen');
+    const kop = spelerKop('Ander spel', 'spellen', knop('boek-knop', '📖', 'Stickerboek', () => naar('rekenstickerboek')));
     const rooster = maak('div', 'sporen');
     for (const spoor of reken.sporenOverzicht()) {
       const rij = maak('div', 'spoor-rij');
@@ -577,7 +582,9 @@
   function tekenRekenEinde(t) {
     const einde = maak('div', 'einde');
     einde.append(
-      maak('img', 'plaatje', { src: FEEST_PLAATJE, alt: '', draggable: false }),
+      t.sticker
+        ? maak('img', 'plaatje nieuwe-sticker', { src: rekenstickerPlaatje(t.sticker), alt: '', draggable: false })
+        : maak('img', 'plaatje', { src: FEEST_PLAATJE, alt: '', draggable: false }),
       maak('div', 'sterren-totaal', { textContent: `⭐ ${t.sterren} / ${t.maxSterren}` }),
     );
     if (t.volgendLevel || t.nieuweSporen.length > 0) {

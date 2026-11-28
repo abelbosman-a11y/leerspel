@@ -36,3 +36,4 @@ def test_spoor_is_well_formed(spoor):
     assert spoor["tot"] >= 5, "enough different sommen for a ronde"
     if "tijden" in spoor:
         check_tijden(spoor["tijden"])
+

@@ -8,7 +8,7 @@ The spec says the woordenlijst is "a plain data file, separate from code", and t
 
 ## Decision
 
-Every data file in `data/` contains one statement, `var NAAM = ...;`, whose value is strict JSON (double quotes, no comments, no trailing commas). The page loads it with a plain `<script>` tag. So far: `data/woordenlijst.js` (`var WOORDENLIJST = { ... };`) and `data/stickers.js` (`var STICKERS = [ ... ];`).
+Every data file in `data/` contains one statement, `var NAAM = ...;`, whose value is strict JSON (double quotes, no comments, no trailing commas). The page loads it with a plain `<script>` tag. So far: `data/woordenlijst.js` (`var WOORDENLIJST = { ... };`), `data/stickers.js` (`var STICKERS = [ ... ];`), `data/sporen.js` (`var SPOREN = { ... };`) and `data/rekenstickers.js` (`var REKENSTICKERS = [ ... ];`).
 
 Anything else that reads the data (the pytest checks) takes the text from the first `{` to the last `}` (or `[` to `]` for a list) and parses it as JSON.
 

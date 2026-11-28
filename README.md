@@ -23,5 +23,5 @@ the early levels only use their own klank patterns:
 
 ## Credits
 
-- Pictures (woorden, dieren, stickers and gouden stickers): [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji), MIT license (`img/LICENSE-fluentui-emoji.txt`).
+- Pictures (woorden, dieren, stickers, gouden stickers and rekenstickers): [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji), MIT license (`img/LICENSE-fluentui-emoji.txt`).
 - Font: [Andika](https://software.sil.org/andika/) by SIL International, SIL Open Font License (`fonts/OFL.txt`).

@@ -17,7 +17,7 @@
   // Saved per speler (version 2): { id, naam, dier, letterspel, rekenspel }, with each spel's own
   // progress. Letterspel: { hoogsteLevel, oefenwoorden: [{ spelling, streak }], stickers }, plus
   // laatsteLevelGehaald once the last level is passed (missing means not yet). The rekenspel
-  // fills in its own progress.
+  // fills in its own progress (opened levels per spoor, its stickers; see js/rekenspel.js).
   function legeOpslag() {
     return { versie: OPSLAG_VERSIE, volgendId: 1, spelers: [] };
   }
