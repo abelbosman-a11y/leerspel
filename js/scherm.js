@@ -12,6 +12,7 @@
   const LANG_INDRUKKEN = 700; // ms a speler button must be held to ask for deleting
   const PAUZE_NA_GOED = 1400; // ms the happy animation shows before the next woord
   const PAUZE_NA_MIS = 900; // ms wrong tegels stay marked before they go back
+  const MAX_KLANKEN_GROOT = 5; // more vakjes or tegels than this in a row: smaller tiles (long woorden, see the woordenlijst checks)
 
   const spel = maakSpel({
     woordenlijst: window.WOORDENLIJST,
@@ -225,7 +226,8 @@
 
     const plaatje = maak('img', 'plaatje', { src: WOORD_PLAATJES + t.woord.plaatje, alt: '', draggable: false });
 
-    const vakjes = maak('div', 'vakjes');
+    // Long woorden get smaller tiles, so a row still fits on a phone.
+    const vakjes = maak('div', t.vakjes.length > MAX_KLANKEN_GROOT ? 'vakjes lang' : 'vakjes');
     for (const vakje of t.vakjes) {
       if (vakje) {
         const knop = maak('button', 'vakje vol', { textContent: vakje.klank, type: 'button', disabled: t.voorgedaan });
@@ -239,7 +241,7 @@
       }
     }
 
-    const tegels = maak('div', 'tegels');
+    const tegels = maak('div', t.tegels.length > MAX_KLANKEN_GROOT ? 'tegels lang' : 'tegels');
     for (const tegel of t.tegels) {
       const knop = maak('button', tegel.geplaatst ? 'tegel weg' : 'tegel', {
         textContent: tegel.klank,

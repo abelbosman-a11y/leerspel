@@ -137,6 +137,15 @@ button {
   visibility: hidden;
 }
 
+/* Long woorden: smaller tiles. The vakjes stay on one row and share its width (up to 10 on a
+   phone); the tegels may wrap onto a second row. */
+.vakjes.lang { flex-wrap: nowrap; width: 100%; gap: 4px; }
+.tegels.lang { gap: 6px; }
+.vakjes.lang .vakje { flex: 1 1 0; min-width: 0; max-width: 52px; padding: 0; font-size: 22px; }
+.lang .vakje, .lang .tegel { height: 56px; border-radius: 12px; }
+.tegels.lang .tegel { font-size: 28px; }
+.tegels.lang .tegel { min-width: 44px; padding: 0 6px; }
+
 /* --- ✓ button --------------------------------------------------------- */
 .ok {
   margin-top: auto;

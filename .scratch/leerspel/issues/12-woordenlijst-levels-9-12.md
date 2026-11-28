@@ -13,10 +13,10 @@ See `SPEC.md` (user stories 43, 51–53; Level ladder; Out of Scope).
 
 **Blocked by:** 11 (Woordenlijst levels 4–8)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Levels 9–12 each contain roughly 20–30 woorden matching their description
-- [ ] Each woord's picture unambiguously shows that woord
-- [ ] Afleider counts set per the level ladder (up to 3 in level 12)
-- [ ] pytest checks pass, including pattern checks for levels 9–12
-- [ ] All 12 levels are playable end to end once unlocked
+- [x] Levels 9–12 each contain roughly 20–30 woorden matching their description
+- [x] Each woord's picture unambiguously shows that woord
+- [x] Afleider counts set per the level ladder (up to 3 in level 12)
+- [x] pytest checks pass, including pattern checks for levels 9–12
+- [x] All 12 levels are playable end to end once unlocked

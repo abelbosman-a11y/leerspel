@@ -72,9 +72,10 @@ def test_woord_is_lowercase_and_uses_known_klanken(woord):
     assert not onbekend, f"unknown klanken {onbekend}"
 
 
-# Level 4 mixes woorden from levels 1-3 again ("levels 1 to 3 mixed"); every other woord is in one level only.
-GEMENGD_LEVEL = 4
-EIGEN_WOORDEN = [w for w in ALLE_WOORDEN if w["level"] != GEMENGD_LEVEL]
+# Mixed levels play woorden from earlier levels again; every other woord is in one level only.
+# Level 4: "levels 1 to 3 mixed"; level 9: the 4-6 klank woorden of levels 5-8; level 12: "mixed hard words".
+GEMENGDE_LEVELS = {4: (1, 2, 3), 9: (5, 6, 7, 8), 12: (10, 11)}
+EIGEN_WOORDEN = [w for w in ALLE_WOORDEN if w["level"] not in GEMENGDE_LEVELS]
 
 
 @pytest.mark.parametrize("nummer", sorted(LEVELS))
@@ -151,17 +152,22 @@ def woorden_van(nummer):
     return [w for w in ALLE_WOORDEN if w["level"] == nummer]
 
 
-@pytest.mark.parametrize("woord", woorden_van(4), ids=woord_id)
-def test_level_4_mixes_woorden_from_levels_1_to_3(woord):
-    eerder = [w for w in ALLE_WOORDEN if w["level"] in VROEGE_LEVELS and w["woord"] == woord["woord"]]
-    assert eerder, f"{woord['woord']} is not in levels 1-3"
+GEMENGDE_WOORDEN = [w for w in ALLE_WOORDEN if w["level"] in GEMENGDE_LEVELS]
+
+
+@pytest.mark.parametrize("woord", GEMENGDE_WOORDEN, ids=woord_id)
+def test_mixed_levels_reuse_woorden_from_their_source_levels(woord):
+    bronnen = GEMENGDE_LEVELS[woord["level"]]
+    eerder = [w for w in ALLE_WOORDEN if w["level"] in bronnen and w["woord"] == woord["woord"]]
+    assert eerder, f"{woord['woord']} is not in levels {bronnen}"
     assert (eerder[0]["klanken"], eerder[0]["plaatje"]) == (woord["klanken"], woord["plaatje"])
 
 
-def test_level_4_has_woorden_from_each_of_levels_1_to_3():
-    herkomst = {w["level"] for w in ALLE_WOORDEN if w["level"] in VROEGE_LEVELS
-                and w["woord"] in {x["woord"] for x in woorden_van(4)}}
-    assert herkomst == set(VROEGE_LEVELS)
+@pytest.mark.parametrize("nummer", sorted(GEMENGDE_LEVELS))
+def test_mixed_level_has_woorden_from_each_source_level(nummer):
+    eigen = {x["woord"] for x in woorden_van(nummer)}
+    herkomst = {w["level"] for w in ALLE_WOORDEN if w["level"] in GEMENGDE_LEVELS[nummer] and w["woord"] in eigen}
+    assert herkomst == set(GEMENGDE_LEVELS[nummer])
 
 
 def check_zonder_meerletter_medeklinkers(woord):
@@ -195,3 +201,30 @@ def test_level_7_has_clusters_and_at_most_5_klanken(woord):
 def test_level_8_has_sch_ng_nk_or_ch(woord):
     de_enige_klinker(woord)
     assert set(woord["klanken"]) & MEERLETTER_MEDEKLINKERS
+
+
+# --- levels 9-12 -----------------------------------------------------------------
+
+def aantal_klinkers(woord):
+    return len([k for k in woord["klanken"] if k in ALLE_KLINKERS])
+
+
+@pytest.mark.parametrize("woord", woorden_van(9), ids=woord_id)
+def test_level_9_has_4_to_6_klanken(woord):
+    assert 4 <= len(woord["klanken"]) <= 6
+
+
+@pytest.mark.parametrize("woord", woorden_van(10), ids=woord_id)
+def test_level_10_has_two_syllables(woord):
+    assert aantal_klinkers(woord) == 2
+
+
+@pytest.mark.parametrize("woord", woorden_van(11), ids=woord_id)
+def test_level_11_has_long_woorden(woord):
+    # "Longer words (olifant, banaan, paraplu)": banaan has two syllables but 5 klanken.
+    assert 5 <= len(woord["klanken"]) <= 10, "long, but still fits on one row of vakjes (css .vakjes.lang)"
+
+
+@pytest.mark.parametrize("woord", woorden_van(12), ids=woord_id)
+def test_level_12_has_hard_woorden(woord):
+    assert len(woord["klanken"]) >= 6
