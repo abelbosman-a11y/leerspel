@@ -6,8 +6,13 @@ See `SPEC.md` (user stories 78–79; Second version → Reset).
 
 **Blocked by:** 16 (Spel kiezen and opslag version 2)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Long press plus confirmation, like deleting a speler; a short tap just opens the spel
-- [ ] Reset clears only that spel for that speler, and is saved
-- [ ] Tests cover that the other spel and other spelers are untouched
+- [x] Long press plus confirmation, like deleting a speler; a short tap just opens the spel
+- [x] Reset clears only that spel for that speler, and is saved
+- [x] Tests cover that the other spel and other spelers are untouched
+
+## Comments
+
+- Found while checking in the browser: the click after a long press also opened the spel. Tap and long press are now wired together by `bijTikOfLangIndrukken`, so the order can no longer go wrong (also for the speler buttons).
+- Starting the rekenspel over does not stop a rekenspel ronde that is going on; that cannot happen today, because starting over is only possible from the spel-keuze screen.

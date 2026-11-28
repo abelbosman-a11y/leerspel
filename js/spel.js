@@ -22,8 +22,14 @@
     return { versie: OPSLAG_VERSIE, volgendId: 1, spelers: [] };
   }
 
+  // A speler's progress in each spel when they start it (the rekenspel fills in its own).
+  const NIEUWE_VOORTGANG = {
+    letterspel: () => ({ hoogsteLevel: 1, oefenwoorden: [], stickers: [] }),
+    rekenspel: () => ({}),
+  };
+
   function nieuweSpeler(id, naam, dier) {
-    return { id, naam, dier, letterspel: { hoogsteLevel: 1, oefenwoorden: [], stickers: [] }, rekenspel: {} };
+    return { id, naam, dier, letterspel: NIEUWE_VOORTGANG.letterspel(), rekenspel: NIEUWE_VOORTGANG.rekenspel() };
   }
 
   // Version 1 (before the rekenspel) kept the letterspel progress on the speler itself.
@@ -31,7 +37,7 @@
     return {
       versie: 2,
       volgendId: oud.volgendId,
-      spelers: oud.spelers.map(({ id, naam, dier, ...letterspel }) => ({ id, naam, dier, letterspel, rekenspel: {} })),
+      spelers: oud.spelers.map(({ id, naam, dier, ...letterspel }) => ({ id, naam, dier, letterspel, rekenspel: NIEUWE_VOORTGANG.rekenspel() })),
     };
   }
 
@@ -98,6 +104,19 @@
       if (speler && speler.id === id) {
         speler = null;
         letterVoortgang = null;
+      }
+      bewaar();
+    }
+
+    // Start one spel over for one speler: that spel's progress is cleared, everything else stays.
+    function startSpelOpnieuw(id, spelNaam) {
+      if (!(spelNaam in NIEUWE_VOORTGANG)) throw new Error('Onbekend spel: ' + spelNaam);
+      const record = opgeslagen.spelers.find((s) => s.id === id);
+      if (!record) return;
+      record[spelNaam] = NIEUWE_VOORTGANG[spelNaam]();
+      if (record === speler && spelNaam === 'letterspel') {
+        letterVoortgang = record.letterspel;
+        ronde = null;
       }
       bewaar();
     }
@@ -500,7 +519,7 @@
       bewaar,
     };
 
-    return { rekenOpslag, spelers, voegSpelerToe, verwijderSpeler, kiesSpeler, levels, uitdagingen, stickerboek, startRonde, startUitdaging, stopRonde, plaatsTegel, plaatsTegelIn, haalTegelTerug, drukOk, volgendWoord, toestand };
+    return { rekenOpslag, spelers, voegSpelerToe, verwijderSpeler, startSpelOpnieuw, kiesSpeler, levels, uitdagingen, stickerboek, startRonde, startUitdaging, stopRonde, plaatsTegel, plaatsTegelIn, haalTegelTerug, drukOk, volgendWoord, toestand };
   }
 
   return { maakSpel, WOORDEN_PER_RONDE, AANTAL_LEVELS };

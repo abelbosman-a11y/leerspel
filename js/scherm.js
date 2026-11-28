@@ -103,19 +103,19 @@
         maak('img', '', { src: dierPlaatje(speler.dier), alt: '', draggable: false }),
         maak('span', 'naam', { textContent: speler.naam }),
       );
-      bijLangIndrukken(spelerKnop, () => vraagVerwijderen(speler));
-      spelerKnop.addEventListener('click', () => {
+      bijTikOfLangIndrukken(spelerKnop, () => {
         spel.kiesSpeler(speler.id);
         naar('spellen');
-      });
+      }, () => vraagVerwijderen(speler));
       lijst.append(spelerKnop);
     }
     lijst.append(knop('speler nieuw', '+', 'Nieuwe speler', () => naar('nieuw')));
     scherm.append(lijst);
   }
 
-  // Calls bijLang when the button is held down; the click that follows is then ignored.
-  function bijLangIndrukken(el, bijLang) {
+  // A tap does `bijTik`; holding the button down does `bijLang` instead (the click that follows
+  // a long press is ignored).
+  function bijTikOfLangIndrukken(el, bijTik, bijLang) {
     let timer = null;
     let langGedrukt = false;
     const stop = () => clearTimeout(timer);
@@ -129,24 +129,43 @@
     });
     ['pointerup', 'pointerleave', 'pointercancel'].forEach((e) => el.addEventListener(e, stop));
     el.addEventListener('contextmenu', (e) => e.preventDefault());
-    el.addEventListener('click', (e) => {
-      if (langGedrukt) e.stopImmediatePropagation();
+    el.addEventListener('click', () => {
+      if (!langGedrukt) bijTik();
     });
   }
 
   // Deleting needs a long press and then this confirmation (for the parent, so it has words).
   function vraagVerwijderen(speler) {
+    vraagOuder(speler, `${speler.naam} weghalen? Alles van ${speler.naam} is dan weg.`, 'Ja, weghalen',
+      () => spel.verwijderSpeler(speler.id));
+  }
+
+  // What starting a spel over clears, for the parent's question.
+  const WAT_WEG_GAAT = {
+    letterspel: 'levels, oefenwoorden en stickers',
+    rekenspel: 'sporen, levels en stickers',
+  };
+
+  // Starting a spel over, also after a long press: only this spel of this speler is cleared.
+  function vraagOpnieuwBeginnen(spelNaam) {
+    const speler = spel.toestand().speler;
+    vraagOuder(speler, `Het ${spelNaam} van ${speler.naam} opnieuw beginnen? De ${WAT_WEG_GAAT[spelNaam]} van het ${spelNaam} zijn dan weg.`,
+      'Ja, opnieuw', () => spel.startSpelOpnieuw(speler.id, spelNaam));
+  }
+
+  // A question for the parent: Nee closes it, the ja-button does `bijJa` and redraws.
+  function vraagOuder(speler, tekst, jaTekst, bijJa) {
     const laag = maak('div', 'vraag-laag');
     const vraag = maak('div', 'vraag');
     vraag.append(
       maak('img', '', { src: dierPlaatje(speler.dier), alt: '' }),
-      maak('p', '', { textContent: `${speler.naam} weghalen? Alles van ${speler.naam} is dan weg.` }),
+      maak('p', '', { textContent: tekst }),
     );
     const knoppen = maak('div', 'vraag-knoppen');
     knoppen.append(
       knop('nee', 'Nee', null, () => laag.remove()),
-      knop('ja', 'Ja, weghalen', null, () => {
-        spel.verwijderSpeler(speler.id);
+      knop('ja', jaTekst, null, () => {
+        bijJa();
         laag.remove();
         teken();
       }),
@@ -165,11 +184,11 @@
     const letterspel = maak('button', 'spel-knop letterspel', { type: 'button' });
     letterspel.setAttribute('aria-label', 'Letterspel');
     for (const letter of ['a', 'b', 'c']) letterspel.append(maak('span', 'mini-tegel', { textContent: letter }));
-    letterspel.addEventListener('click', () => naar('levels'));
+    bijTikOfLangIndrukken(letterspel, () => naar('levels'), () => vraagOpnieuwBeginnen('letterspel'));
     const rekenspel = maak('button', 'spel-knop rekenspel', { type: 'button' });
     rekenspel.setAttribute('aria-label', 'Rekenspel');
     rekenspel.append(maak('span', 'som', { textContent: '1+2' }));
-    rekenspel.addEventListener('click', () => naar('sporen'));
+    bijTikOfLangIndrukken(rekenspel, () => naar('sporen'), () => vraagOpnieuwBeginnen('rekenspel'));
     lijst.append(letterspel, rekenspel);
     scherm.append(kop, lijst);
   }
