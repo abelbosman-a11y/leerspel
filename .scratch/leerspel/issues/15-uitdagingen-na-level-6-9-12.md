@@ -12,9 +12,14 @@ See `SPEC.md` (user stories 54–59; Second version → Uitdagingen).
 
 **Blocked by:** 14 (Uitdaging na level 3)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Uitdagingen 2–4 in the woordenlijst, about 20 woorden each, with clear pictures and klanken up to their level
-- [ ] Passing level 12 is remembered and opens uitdaging 4
-- [ ] Four distinct gouden stickers with pictures
-- [ ] Tests cover the level-12 opening rule; pytest covers the new data
+- [x] Uitdagingen 2–4 in the woordenlijst, about 20 woorden each, with clear pictures and klanken up to their level
+- [x] Passing level 12 is remembered and opens uitdaging 4
+- [x] Four distinct gouden stickers with pictures
+- [x] Tests cover the level-12 opening rule; pytest covers the new data
+
+## Comments
+
+- No woord in any level has `ou`, so uitdaging 4 practises `au`/`ou` only through `auto` and `ou` as an afleider.
+- A speler who passed level 12 before this change has to pass it once more to open uitdaging 4.

@@ -10,6 +10,6 @@ See `SPEC.md` (user stories 61–63; Second version → Spel choice, Opslag vers
 
 - [ ] Spel-keuze screen between speler choice and the level grid
 - [ ] Opslag record version 2 with progress per spel per speler
-- [ ] A version-1 record migrates with nothing lost (levels, oefenwoorden with streaks, stickers, uitdaging progress) and the original is backed up
+- [ ] A version-1 record migrates with nothing lost (levels, `laatsteLevelGehaald`, oefenwoorden with streaks, stickers including gouden stickers) and the original is backed up
 - [ ] Letterspel plays exactly as before
 - [ ] Tests cover the migration from a realistic version-1 record and that the two spellen keep separate progress

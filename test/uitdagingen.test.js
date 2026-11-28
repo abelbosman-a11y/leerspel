@@ -171,6 +171,44 @@ test('playing an uitdaging never changes how far the speler has come', () => {
   assert.equal(spel.toestand().speler.hoogsteLevel, 4);
 });
 
+// Twelve small levels and an uitdaging after the last one, which has no next level to open.
+function lijstMetLaatsteUitdaging() {
+  const letters = ['k', 'm', 'v', 'r', 'l', 'n', 's', 'h', 'j', 'w', 'z', 'd'];
+  const levels = letters.map((l, i) => ({
+    level: i + 1,
+    afleiders: 0,
+    woorden: [w(l + 'ap', [l, 'a', 'p']), w(l + 'ot', [l, 'o', 't'])],
+  }));
+  const uitdagingen = [{
+    uitdaging: 4, naLevel: 12, paren: [['ei', 'ij']], afleiders: 1, sticker: 'kampioen',
+    woorden: [w('ijs', ['ij', 's']), w('geit', ['g', 'ei', 't'])],
+  }];
+  return { levels, uitdagingen };
+}
+
+test('the uitdaging after level 12 opens once level 12 is passed', () => {
+  const opslag = maakGeheugenOpslag();
+  const spel = maakSpel({ woordenlijst: lijstMetLaatsteUitdaging(), opslag, random: vasteRandom(5) });
+  kiesNieuweSpeler(spel);
+  haalLevels(spel, 11);
+  assert.equal(spel.toestand().speler.hoogsteLevel, 12);
+  assert.equal(spel.uitdagingen()[0].open, false);
+
+  spel.startRonde(12);
+  speelRondeUit(spel, ['twee-keer-fout', 'twee-keer-fout']);
+  assert.equal(spel.uitdagingen()[0].open, false, 'two fouten: level 12 not passed yet');
+
+  spel.startRonde(12);
+  speelRondeUit(spel);
+  assert.equal(spel.uitdagingen()[0].open, true);
+  assert.equal(spel.toestand().speler.hoogsteLevel, 12);
+
+  // Remembered after reopening the game.
+  const opnieuw = maakSpel({ woordenlijst: lijstMetLaatsteUitdaging(), opslag, random: vasteRandom(6) });
+  opnieuw.kiesSpeler(opnieuw.spelers()[0].id);
+  assert.equal(opnieuw.uitdagingen()[0].open, true);
+});
+
 test('a gouden sticker is kept after reopening the game', () => {
   const opslag = maakGeheugenOpslag();
   const spel = maak({}, opslag);

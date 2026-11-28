@@ -28,7 +28,8 @@
     return opgeslagen;
   }
 
-  // Saved per speler: { id, naam, dier, hoogsteLevel, oefenwoorden: [{ spelling, streak }], stickers }.
+  // Saved per speler: { id, naam, dier, hoogsteLevel, oefenwoorden: [{ spelling, streak }], stickers },
+  // plus laatsteLevelGehaald once the last level is passed (missing means not yet).
   // Version 1 has always saved oefenwoorden as [] until oefenwoorden existed, so no migration is needed.
   function spelerSamenvatting({ id, naam, dier, hoogsteLevel, oefenwoorden, stickers }) {
     return { id, naam, dier, hoogsteLevel, oefenwoorden: oefenwoorden.map((o) => o.spelling), stickers: stickers.slice() };
@@ -185,8 +186,11 @@
     }
 
     // An uitdaging opens once the level before it is passed. It never blocks the next level.
+    // After the last level there is no next level to open, so passing it is remembered separately.
     function uitdagingOpen(uitdaging) {
-      return Boolean(speler) && speler.hoogsteLevel > uitdaging.naLevel;
+      if (!speler) return false;
+      if (uitdaging.naLevel === AANTAL_LEVELS) return Boolean(speler.laatsteLevelGehaald);
+      return speler.hoogsteLevel > uitdaging.naLevel;
     }
 
     // All uitdagingen for the chosen speler: which are open and which have earned their gouden sticker.
@@ -204,12 +208,19 @@
       });
     }
 
-    // At the end of a ronde: with at most 1 fout among the first attempts, the next level opens.
-    // Replaying an easier level never lowers (or skips) how far the speler has come.
-    function ontgrendelVolgendLevel() {
+    // At the end of a ronde: with at most 1 fout among the first attempts the level is passed.
+    // That opens the next level, or, for the last level, the uitdaging after it. Returns the
+    // newly opened level, if any. Replaying an easier level never lowers (or skips) how far
+    // the speler has come.
+    function verwerkGehaaldLevel() {
       if (ronde.fouten.length > MAX_FOUTEN_OM_DOOR_TE_GAAN) return null;
+      if (ronde.level === AANTAL_LEVELS) {
+        speler.laatsteLevelGehaald = true;
+        bewaar();
+        return null;
+      }
       const volgende = ronde.level + 1;
-      if (volgende > AANTAL_LEVELS || volgende <= speler.hoogsteLevel) return null;
+      if (volgende <= speler.hoogsteLevel) return null;
       speler.hoogsteLevel = volgende;
       bewaar();
       return volgende;
@@ -407,7 +418,7 @@
           ronde.gouden = ronde.fouten.length <= MAX_FOUTEN_OM_DOOR_TE_GAAN;
           ronde.sticker = ronde.gouden ? geefGoudenSticker(zoekUitdaging(ronde.uitdaging)) : geefSticker();
         } else {
-          ronde.nieuwLevel = ontgrendelVolgendLevel();
+          ronde.nieuwLevel = verwerkGehaaldLevel();
           ronde.sticker = geefSticker();
         }
       } else {

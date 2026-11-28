@@ -281,3 +281,17 @@ def test_uitdaging_woord_matches_the_same_woord_in_a_level(woord):
     eerder = [w for w in ALLE_WOORDEN if w["woord"] == woord["woord"]]
     for w in eerder:
         assert (w["klanken"], w["plaatje"]) == (woord["klanken"], woord["plaatje"])
+
+
+def test_there_is_an_uitdaging_after_levels_3_6_9_and_12():
+    assert [u["naLevel"] for u in UITDAGINGEN] == [3, 6, 9, 12]
+
+
+@pytest.mark.parametrize("uitdaging", UITDAGINGEN, ids=lambda u: f"u{u['uitdaging']}")
+def test_uitdaging_has_woorden_for_both_sides_of_its_pairs(uitdaging):
+    """Every pair klank gets a woord, unless no woord learned by then has it (no woord has `ou`)."""
+    geleerd = {k for w in ALLE_WOORDEN if w["level"] <= uitdaging["naLevel"] for k in w["klanken"]}
+    in_uitdaging = {k for w in uitdaging["woorden"] for k in w["klanken"]}
+    paar_klanken = {k for paar in uitdaging["paren"] for k in paar}
+    ontbreekt = sorted((paar_klanken & geleerd) - in_uitdaging)
+    assert not ontbreekt, f"no woord with {ontbreekt}"

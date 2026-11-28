@@ -365,7 +365,7 @@ button {
   height: 72px;
   border: none;
   border-radius: 24px;
-  background: linear-gradient(90deg, var(--goud-licht), var(--goud), var(--goud-licht));
+  background: linear-gradient(90deg, var(--goud), var(--goud-licht) 35%, var(--goud-licht) 65%, var(--goud)); /* light in the middle, so a golden sticker stands out */
   box-shadow: 0 6px 0 var(--goud-donker);
   display: flex;
   align-items: center;
