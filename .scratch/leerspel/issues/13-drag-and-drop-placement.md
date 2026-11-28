@@ -8,11 +8,11 @@ See `SPEC.md` (user story 19; Implementation Decisions → Interface; Testing De
 
 **Blocked by:** 01 (Walking skeleton: play one level-1 ronde)
 
-**Status:** ready-for-agent
+**Status:** done (hand check on a real phone still to do)
 
-- [ ] A tegel can be dragged into a chosen vakje by touch and by mouse
-- [ ] Dropping onto a filled vakje handles the existing tegel sensibly (it returns to the pool or swaps)
-- [ ] Dropping outside a vakje returns the tegel
-- [ ] Tap-to-place and tap-to-return still work unchanged
-- [ ] If the spel module needs a "place tegel in a specific vakje" action, it is added and covered by a test
-- [ ] Checked by hand in a phone-sized and a laptop browser window
+- [x] A tegel can be dragged into a chosen vakje by touch and by mouse
+- [x] Dropping onto a filled vakje handles the existing tegel sensibly (it returns to the pool or swaps)
+- [x] Dropping outside a vakje returns the tegel
+- [x] Tap-to-place and tap-to-return still work unchanged
+- [x] If the spel module needs a "place tegel in a specific vakje" action, it is added and covered by a test
+- [ ] Checked by hand in a phone-sized and a laptop browser window (only simulated pointer events in headless Chrome so far; needs a real touch device)

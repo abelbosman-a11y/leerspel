@@ -146,6 +146,19 @@ button {
 .tegels.lang .tegel { font-size: 28px; }
 .tegels.lang .tegel { min-width: 44px; padding: 0 6px; }
 
+/* --- dragging a tegel ------------------------------------------------- */
+/* A finger on a draggable tegel drags it instead of scrolling the page. */
+.tegel:not(:disabled), .vakje.vol:not(:disabled) { touch-action: none; }
+.sleept {
+  position: fixed;
+  z-index: 10;
+  margin: 0;
+  pointer-events: none;
+  transform: scale(1.12) rotate(-4deg);
+  box-shadow: 0 10px 18px rgba(0, 0, 0, 0.18);
+}
+.wordt-gesleept { opacity: 0.3; }
+
 /* --- ✓ button --------------------------------------------------------- */
 .ok {
   margin-top: auto;

@@ -269,6 +269,19 @@
       ronde.vakjes[leeg] = tegelId;
     }
 
+    // Put a tegel in a chosen vakje (dragging). A tegel already there goes back to the row,
+    // or, when the dragged tegel came from another vakje, the two swap places.
+    function plaatsTegelIn(tegelId, vakjeNr) {
+      if (!ronde || woordAf()) return;
+      if (!(vakjeNr >= 0 && vakjeNr < ronde.vakjes.length)) return;
+      if (!ronde.tegels.some((t) => t.id === tegelId)) return;
+      const vanNr = ronde.vakjes.indexOf(tegelId);
+      if (vanNr === vakjeNr) return;
+      const tegelDaar = ronde.vakjes[vakjeNr];
+      ronde.vakjes[vakjeNr] = tegelId;
+      if (vanNr !== -1) ronde.vakjes[vanNr] = tegelDaar;
+    }
+
     function haalTegelTerug(tegelId) {
       if (!ronde || woordAf()) return;
       const vakje = ronde.vakjes.indexOf(tegelId);
@@ -359,7 +372,7 @@
       return speler && spelerSamenvatting(speler);
     }
 
-    return { spelers, voegSpelerToe, verwijderSpeler, kiesSpeler, levels, stickerboek, startRonde, stopRonde, plaatsTegel, haalTegelTerug, drukOk, volgendWoord, toestand };
+    return { spelers, voegSpelerToe, verwijderSpeler, kiesSpeler, levels, stickerboek, startRonde, stopRonde, plaatsTegel, plaatsTegelIn, haalTegelTerug, drukOk, volgendWoord, toestand };
   }
 
   return { maakSpel, WOORDEN_PER_RONDE, AANTAL_LEVELS };

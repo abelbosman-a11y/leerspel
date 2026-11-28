@@ -10,6 +10,7 @@
   const DIEREN = ['uil', 'vos', 'leeuw', 'tijger', 'panda', 'konijn', 'hond', 'poes',
     'kikker', 'pinguin', 'eenhoorn', 'koala', 'aap', 'varken', 'hamster', 'beer'];
   const LANG_INDRUKKEN = 700; // ms a speler button must be held to ask for deleting
+  const SLEEP_DREMPEL = 8; // px a finger must move before a press becomes a drag
   const PAUZE_NA_GOED = 1400; // ms the happy animation shows before the next woord
   const PAUZE_NA_MIS = 900; // ms wrong tegels stay marked before they go back
   const MAX_KLANKEN_GROOT = 5; // more vakjes or tegels than this in a row: smaller tiles (long woorden, see the woordenlijst checks)
@@ -26,6 +27,7 @@
   // the stickerboek, or the game.
   let pagina = 'spelers';
   let paginaWissels = 0;
+  let pauze = false; // true while the happy animation or the wrong-tegel marks are showing
 
   function maak(tag, klasse, eigenschappen = {}) {
     const el = document.createElement(tag);
@@ -65,6 +67,7 @@
   }
 
   function teken() {
+    pauze = false;
     scherm.replaceChildren();
     scherm.classList.remove('goed', 'voorgedaan');
     if (pagina === 'spelers') return tekenSpelers();
@@ -228,18 +231,22 @@
 
     // Long woorden get smaller tiles, so a row still fits on a phone.
     const vakjes = maak('div', t.vakjes.length > MAX_KLANKEN_GROOT ? 'vakjes lang' : 'vakjes');
-    for (const vakje of t.vakjes) {
+    t.vakjes.forEach((vakje, i) => {
+      let el;
       if (vakje) {
-        const knop = maak('button', 'vakje vol', { textContent: vakje.klank, type: 'button', disabled: t.voorgedaan });
-        knop.addEventListener('click', () => {
+        el = maak('button', 'vakje vol', { textContent: vakje.klank, type: 'button', disabled: t.voorgedaan });
+        el.addEventListener('click', () => {
+          if (netGesleept()) return;
           spel.haalTegelTerug(vakje.tegelId);
           teken();
         });
-        vakjes.append(knop);
+        maakSleepbaar(el, vakje.tegelId, true);
       } else {
-        vakjes.append(maak('div', 'vakje'));
+        el = maak('div', 'vakje');
       }
-    }
+      el.dataset.vakje = i; // a drop target for dragged tegels
+      vakjes.append(el);
+    });
 
     const tegels = maak('div', t.tegels.length > MAX_KLANKEN_GROOT ? 'tegels lang' : 'tegels');
     for (const tegel of t.tegels) {
@@ -249,9 +256,11 @@
         disabled: tegel.geplaatst || t.voorgedaan,
       });
       knop.addEventListener('click', () => {
+        if (netGesleept()) return;
         spel.plaatsTegel(tegel.id);
         teken();
       });
+      maakSleepbaar(knop, tegel.id, false);
       tegels.append(knop);
     }
 
@@ -265,6 +274,71 @@
     );
     scherm.append(boven, plaatje, vakjes, tegels, t.voorgedaan ? verderKnop() : okKnop(t));
     if (t.voorgedaan) scherm.classList.add('voorgedaan');
+  }
+
+  // --- dragging: tap stays the main way, but a tegel can also be dragged to a chosen vakje ---
+
+  // After a drag, the browser may still send a click, also to the dragged element after it was
+  // redrawn away. Tegel and vakje taps check this and ignore that click.
+  let negeerKlikTot = 0;
+  const netGesleept = () => Date.now() < negeerKlikTot;
+  let sleeptAl = false; // one drag at a time: a second finger is ignored
+
+  // `uitVakje`: the tegel lies in a vakje; dropped outside the vakjes it goes back to the row.
+  function maakSleepbaar(el, tegelId, uitVakje) {
+    el.addEventListener('pointerdown', (e) => {
+      if (el.disabled || e.button > 0 || sleeptAl) return;
+      sleeptAl = true;
+      const vinger = e.pointerId;
+      const start = { x: e.clientX, y: e.clientY };
+      let kloon = null;
+
+      const beweeg = (ev) => {
+        if (ev.pointerId !== vinger) return;
+        if (!kloon) {
+          if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < SLEEP_DREMPEL) return;
+          const vorm = el.getBoundingClientRect();
+          kloon = el.cloneNode(true);
+          kloon.classList.add('sleept');
+          kloon.style.width = vorm.width + 'px';
+          kloon.style.height = vorm.height + 'px';
+          document.body.append(kloon);
+          el.classList.add('wordt-gesleept');
+        }
+        kloon.style.left = ev.clientX - kloon.offsetWidth / 2 + 'px';
+        kloon.style.top = ev.clientY - kloon.offsetHeight / 2 + 'px';
+      };
+      const stop = () => {
+        sleeptAl = false;
+        window.removeEventListener('pointermove', beweeg);
+        window.removeEventListener('pointerup', los);
+        window.removeEventListener('pointercancel', breekAf);
+      };
+      const los = (ev) => {
+        if (ev.pointerId !== vinger) return;
+        stop();
+        if (!kloon) return; // just a tap: the click handler does the work
+        kloon.remove();
+        negeerKlikTot = Date.now() + 300;
+        if (pauze) return; // dropped during an animation: nothing happens, the pause finishes as planned
+        const onder = document.elementFromPoint(ev.clientX, ev.clientY);
+        const vakjeEl = onder && onder.closest('[data-vakje]');
+        if (vakjeEl) spel.plaatsTegelIn(tegelId, Number(vakjeEl.dataset.vakje));
+        else if (uitVakje) spel.haalTegelTerug(tegelId);
+        teken();
+      };
+      const breekAf = (ev) => {
+        if (ev.pointerId !== vinger) return;
+        stop();
+        if (kloon) {
+          kloon.remove();
+          if (!pauze) teken();
+        }
+      };
+      window.addEventListener('pointermove', beweeg);
+      window.addEventListener('pointerup', los);
+      window.addEventListener('pointercancel', breekAf);
+    });
   }
 
   function okKnop(t) {
@@ -295,12 +369,14 @@
   // (or, after the second try, filled in the correct woord).
   function markeerEnWacht(verkeerdeVakjes) {
     const vakjes = scherm.querySelectorAll('.vakje');
+    pauze = true;
     for (const i of verkeerdeVakjes) vakjes[i].classList.add('mis');
     scherm.querySelectorAll('button').forEach((b) => (b.disabled = true));
     straks(PAUZE_NA_MIS, teken);
   }
 
   function vier() {
+    pauze = true;
     scherm.classList.add('goed');
     scherm.querySelectorAll('button').forEach((b) => (b.disabled = true));
     strooiSterren();
