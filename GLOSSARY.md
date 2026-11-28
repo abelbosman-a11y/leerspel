@@ -26,6 +26,20 @@ _Avoid_: Slot, box
 An extra tegel that does not belong in the woord.
 _Avoid_: Distractor, wrong letter
 
+### Devices
+
+**Gezin**:
+All spelers that share their progress on every linked device. A device belongs to at most one gezin.
+_Avoid_: Family account, household, group
+
+**Gezinscode**:
+The long secret code that names a gezin; whoever has it can play with that gezin's progress. It travels in the link and QR code, never typed.
+_Avoid_: Password, sync code, key
+
+**Koppelen**:
+Making a device part of a gezin, by opening the gezin's link or scanning its QR code. Its own progress is merged in.
+_Avoid_: Login, pairing, syncing (syncing is what happens afterwards)
+
 ### Playing
 
 **Speler**:

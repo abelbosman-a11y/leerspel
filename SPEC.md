@@ -136,6 +136,19 @@ The game is in Dutch, uses minimal text and big icons, and needs no reading to p
 79. As a parent, I want to reset one spel for one speler (after a confirmation), so that Sam can start a spel over without losing the other spel.
 80. As a parent, I want the game online at one fixed address, so that updates never lose progress and she can play on the phone.
 
+### Playing on more devices (third version)
+
+81. As a parent, I want all spelers and their progress in both spellen to be the same on every device of our gezin, so that she can play on the phone and the laptop and keep her levels and stickers.
+82. As a parent, I want to link a device by scanning a QR code shown on a device that is already linked, so that there is no mail, account, password or code to type.
+83. As a parent, I want the first device to become a gezin with one long press on a small ☁️ on the spelers screen and one tap, so that setting it up is as simple as possible.
+84. As a parent, I want progress already on a device to be merged into the gezin when I link it: a speler with the same name and dier becomes one speler with the best of both, so that nothing is lost.
+85. As a speler, I want to keep playing without internet, and have my progress shared once the device is online again, without noticing anything.
+86. As a parent, I want the ☁️ to show whether everything is shared or not yet, so that I can check it without asking.
+87. As a parent, I want two spelers to be able to play at the same time on different devices, and even one speler on two devices, without losing levels: the highest level counts, per sticker the highest count, and the oefenwoorden of the latest ronde.
+88. As a parent, I want deleting a speler or starting a spel over to happen on every device of the gezin, so that the old progress doesn't come back when merging.
+89. As a parent, I want the online game to open without internet once it has been opened before, so that she can play in the car.
+90. As a parent, I want to set up the online database once with a step-by-step guide, so that I don't need to understand it.
+
 ## Implementation Decisions
 
 - **Platform and language**: A static website in plain HTML, CSS and JavaScript. There is no framework and no build step, so the game runs by opening the page in a browser (also from the local file system) and can later be put on GitHub Pages unchanged. Python was considered but doesn't fit: Python in the browser (Pyodide) is too heavy for a phone, and a Python server rules out free static hosting.
@@ -194,6 +207,25 @@ The game is in Dutch, uses minimal text and big icons, and needs no reading to p
 - **Reset**: per speler per spel, behind a long press and a confirmation, like deleting a speler.
 - **Hosting**: GitHub Pages at one fixed address. Progress is in that address's browser storage; the game asks the browser for persistent storage so it isn't cleared under storage pressure.
 
+### Third version: playing on more devices
+
+- **Why**: progress lived per device and browser; the parent wants it central, without anyone needing mail or an account (see `docs/adr/0003`).
+- **Gezin and gezinscode**: all devices of a gezin share one record in a Firebase Firestore database (free plan, data in Europe). The record is one document whose id is the gezinscode: a long random code (at least 24 characters, from the browser's crypto randomness) that can't be guessed. Whoever has the code can read and change that gezin; nothing else is protected. The database rules allow reading and writing one document by its id, but never listing documents, and limit the document size.
+- **Talking to Firebase**: plain `fetch` calls to the Firestore REST API, no Firebase library, so there is no build step and no download from a CDN. The project's public settings (project id, API key) are in a data file. The record is stored as one JSON string field.
+- **Linking**: a long press on a small ☁️ on the spelers screen opens a parent screen. Without a gezin it has one button, "Op meer apparaten spelen", which makes the gezin and shows the QR code. With a gezin it shows the QR code and the link. The link is the online address with the gezinscode after `#gezin=` (after `#`, so it is never sent to GitHub's servers). Opening it stores the code on the device, removes it from the address bar, and merges. The QR code is drawn by a small MIT-licensed library kept in the repository.
+- **No unlinking and no new code**: left out to keep it simple; can be added later.
+- **Only online**: only the online address links. The local `index.html` keeps working on its own, without a ☁️.
+- **When it syncs**: when the game opens, after every finished ronde, after adding or deleting a speler and starting a spel over, and when the device comes back online. A sync reads the gezin, merges it with the device's record, writes the result back (only if the document didn't change in between, otherwise it starts again), and saves it on the device. Progress from other devices shows up the next time the spelers screen is shown; a ronde that is being played is never changed.
+- **Offline**: the device's own record is always used to play. A failed sync just waits for the next moment. The ☁️ shows "shared" or "not yet shared" (☁️ with a stripe); the child doesn't see anything else.
+- **Opslag version 3**: speler ids become random strings instead of a counter, so two devices can't make the same id. The record keeps the ids of deleted spelers, and per speler per spel a count of how often it was started over. A version-2 record is migrated on load (backup first, as before).
+- **Merging** two records:
+  - spelers are matched by id; when linking a device for the first time, also by the same name and dier (the gezin's id is kept);
+  - a speler deleted on either side stays deleted;
+  - per spel, the side that was started over more often wins entirely; otherwise the highest level per spoor or letterspel, "level 12 passed" if either has it, per sticker the highest count, and the oefenwoorden from the side with the latest finished ronde.
+  - A sticker earned at the same moment on two offline devices can be lost; that is accepted.
+- **Offline opening**: a service worker keeps the game's files, so the online address also opens without internet. A new version is picked up the next time the game is opened with internet.
+- **Firebase setup**: the parent creates the project once with a Google account, following a step-by-step guide made by the developer; the developer writes the database rules and the settings file.
+
 ## Testing Decisions
 
 - **What a good test is**: tests use the spel module's public interface the way a speler would. They start a ronde, place and remove tegels, press ✓ and finish rondes. Then they assert on outcomes the speler would notice: was the woord right, which vakjes were marked wrong, what's on the herhaalstapel, which oefenwoorden open the next ronde, did a level unlock, was a sticker earned. Tests don't reach into internal data structures or private helpers, so the inside can be refactored freely.
@@ -202,24 +234,26 @@ The game is in Dutch, uses minimal text and big icons, and needs no reading to p
 - **Test runner**: JavaScript tests run with Node's built-in test runner. Node.js is installed on the development laptop as a development-only tool, and the game itself needs nothing. If installing Node is not wanted, the fallback is a test page opened in the browser.
 - **Woordenlijst checks**: a small Python script with pytest checks the data: every woord has a picture file, its klanken joined together spell the woord, there are no duplicates, every level has enough woorden for a ronde, and the early levels only use the klanken patterns they allow. (The mixed levels deliberately reuse woorden: level 4 from levels 1 to 3, level 9 the 4-6 klank woorden of levels 5 to 8, and level 12 the hardest woorden of levels 10 and 11. No other woord is in two levels. Uitdagingen reuse woorden from the levels before them, with the same klanken and picture.)
 - **Second version seams**: the spel module (uitdagingen, migration), and the new rekenspel module with an injected fake clock. Key scenarios: twin afleiders; an uitdaging opens only after its level is passed and never blocks the ladder; gouden sticker at ≤1 fout, normal otherwise; a version-1 record migrates without losing anything; stars by time per level; wrong answers give 0 stars and return once after the 8; 20 of 24 passes; level 1 opens two levels; no answer below 0; reset clears only one spel. pytest checks the uitdagingen data (every woord has a pair klank, pictures exist) and the sporen data (well-formed, limits decreasing).
+- **Third version seams**: a new gezin module with the merge rules as a pure function, and sync with an injected fake Firestore (so no network in tests). Key scenarios: merging never lowers a level; stickers take the highest count; started-over beats more progress; a deleted speler stays deleted; first link matches by name and dier; a version-2 record migrates to version 3; a write that loses the race starts again; offline sync keeps playing from the device's record.
 - **Not automatically tested**: the screen code (layout, animations, tap and drag handling). It's checked by hand in a phone-sized and a laptop browser window.
 - **Prior art**: none. This is a new project.
 
 ## Out of Scope
 
 - Sound: no spoken words, no klank sounds, no sound effects (planned for later, e.g. a 🔊 button).
-- Syncing progress across devices, Firebase, any account system, or saving progress to a file (decided against in the second version: automatic browser storage at one fixed address is enough).
+- Accounts, logins or mail in the game; unlinking a device; making a new gezinscode; saving progress to a file.
+- Syncing the local `index.html` (only the online address links).
 - Oefensommen that return across rondes, dots or other counting aids in the rekenspel, and a visible clock.
 - Single-letter tegels and spelling rules like open/closed syllables (bomen/boom) or -d/-t endings.
 - AI-generated or custom pictures.
 - A parent dashboard, statistics or progress reports.
 - Capital letters, sentences, or handwriting input.
-- Offline installation as an app (PWA manifest and offline cache).
+- An install prompt or app manifest (the online game does open offline, through a service worker).
 - Languages other than Dutch.
 
 ## Further Notes
 
-- The project folder is synced by OneDrive. It's a local git repository with no remote yet; adding a GitHub remote is part of the hosting step.
+- The project folder is synced by OneDrive. It's a git repository with a public GitHub remote (`leerspel`); commits use the GitHub noreply address, and the child's real name is kept out of the repository.
 - The parent (a data scientist working mainly in Python) does not intend to edit the woordenlijst by hand. It is maintained by the developer (agent), but it must stay a readable data file.
 - Woorden must be unambiguous from the picture alone, since there's no sound yet (e.g. avoid a cat picture that could be *kat* or *poes*; pick one and use it consistently, preferring the word Veilig Leren Lezen uses).
 - Ideas parked for later: tile sounds via recorded clips, a speaker button with Dutch speech, letter-tile levels for spelling rules, nicer or AI-generated pictures.
