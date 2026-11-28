@@ -96,4 +96,20 @@ function tweeGetallen(som) {
   return { a: Number(a), teken, b: Number(b), antwoord: som.antwoord };
 }
 
-module.exports = { tweeGetallen, leesData, vasteRandom, testWoordenlijst, kiesNieuweSpeler, tik, speelWoord };
+// An opslag that already holds `record` (a copy, so the test's own object stays as it is).
+function opslagMet(record) {
+  const { maakGeheugenOpslag } = require('../js/opslag.js');
+  const opslag = maakGeheugenOpslag();
+  if (record) opslag.bewaar(JSON.parse(JSON.stringify(record)));
+  return opslag;
+}
+
+const idVan = (spel, naam) => spel.spelers().find((s) => s.naam === naam).id;
+
+// Speler ids in the order they are made: 'id-1', 'id-2', ...
+function telIds() {
+  let n = 0;
+  return () => 'id-' + ++n;
+}
+
+module.exports = { opslagMet, idVan, telIds, tweeGetallen, leesData, vasteRandom, testWoordenlijst, kiesNieuweSpeler, tik, speelWoord };

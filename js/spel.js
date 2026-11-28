@@ -11,45 +11,75 @@
   const MAX_FOUTEN_OM_DOOR_TE_GAAN = 1;
   const MAX_OEFENWOORDEN_PER_RONDE = 3;
   const GOED_OP_RIJ_OM_TE_LEREN = 2; // right first time this many times in a row: no longer an oefenwoord
-  const OPSLAG_VERSIE = 2;
+  const OPSLAG_VERSIE = 3;
+  const ID_TEKENS = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  const ID_LENGTE = 16;
 
-  // Everything that is saved: all spelers and their progress, as one versioned record.
-  // Saved per speler (version 2): { id, naam, dier, letterspel, rekenspel }, with each spel's own
-  // progress. Letterspel: { hoogsteLevel, oefenwoorden: [{ spelling, streak }], stickers }, plus
-  // laatsteLevelGehaald once the last level is passed (missing means not yet). The rekenspel
-  // fills in its own progress (opened levels per spoor, its stickers; see js/rekenspel.js).
+  // Everything that is saved: all spelers and their progress, as one versioned record (version 3):
+  // { versie, spelers, verwijderd }, where `verwijderd` keeps the ids of deleted spelers so that
+  // merging with another device never brings them back (see docs/adr/0003).
+  // Per speler: { id, naam, dier, opnieuwBegonnen, letterspel, rekenspel }. `id` is a random
+  // string, so two devices never make the same one; `opnieuwBegonnen` counts per spel how often
+  // it was started over. Letterspel: { hoogsteLevel, oefenwoorden: [{ spelling, streak }],
+  // stickers, laatsteRonde }, plus laatsteLevelGehaald once the last level is passed (missing
+  // means not yet); `laatsteRonde` is when the last ronde finished (ms, 0 = never), so merging
+  // knows whose oefenwoorden are newest. The rekenspel fills in its own progress (js/rekenspel.js).
   function legeOpslag() {
-    return { versie: OPSLAG_VERSIE, volgendId: 1, spelers: [] };
+    return { versie: OPSLAG_VERSIE, spelers: [], verwijderd: [] };
   }
 
   // A speler's progress in each spel when they start it (the rekenspel fills in its own).
   const NIEUWE_VOORTGANG = {
-    letterspel: () => ({ hoogsteLevel: 1, oefenwoorden: [], stickers: [] }),
+    letterspel: () => ({ hoogsteLevel: 1, oefenwoorden: [], stickers: [], laatsteRonde: 0 }),
     rekenspel: () => ({}),
   };
 
   function nieuweSpeler(id, naam, dier) {
-    return { id, naam, dier, letterspel: NIEUWE_VOORTGANG.letterspel(), rekenspel: NIEUWE_VOORTGANG.rekenspel() };
+    return { id, naam, dier, opnieuwBegonnen: nogNooitOpnieuw(), letterspel: NIEUWE_VOORTGANG.letterspel(), rekenspel: NIEUWE_VOORTGANG.rekenspel() };
+  }
+
+  // How often each spel was started over: 0 for every spel.
+  function nogNooitOpnieuw() {
+    return Object.fromEntries(Object.keys(NIEUWE_VOORTGANG).map((spelNaam) => [spelNaam, 0]));
+  }
+
+  // A speler id no other device will make: random, from the crypto randomness that every
+  // browser (also on file://) and Node have.
+  function willekeurigeId() {
+    const bytes = globalThis.crypto.getRandomValues(new Uint8Array(ID_LENGTE));
+    return Array.from(bytes, (b) => ID_TEKENS[b % ID_TEKENS.length]).join('');
   }
 
   // Version 1 (before the rekenspel) kept the letterspel progress on the speler itself.
   function vanVersie1(oud) {
     return {
       versie: 2,
-      volgendId: oud.volgendId,
       spelers: oud.spelers.map(({ id, naam, dier, ...letterspel }) => ({ id, naam, dier, letterspel, rekenspel: NIEUWE_VOORTGANG.rekenspel() })),
     };
   }
 
-  // Older versions are migrated (`gemigreerd` says so, so the caller can keep the old record and
-  // save the new one). An unknown version is refused, never overwritten, so no progress is lost.
-  function leesOpgeslagen(opgeslagen) {
+  // Version 2 numbered spelers per device; version 3 gives them ids that are unique everywhere.
+  function vanVersie2(oud, maakId) {
+    return {
+      versie: 3,
+      spelers: oud.spelers.map(({ naam, dier, letterspel, rekenspel }) => ({
+        id: maakId(), naam, dier, opnieuwBegonnen: nogNooitOpnieuw(), letterspel: { laatsteRonde: 0, ...letterspel }, rekenspel,
+      })),
+      verwijderd: [],
+    };
+  }
+
+  // Older versions are migrated step by step (`gemigreerd` says so, so the caller can keep the old
+  // record and save the new one). An unknown version is refused, never overwritten.
+  function leesOpgeslagen(opgeslagen, maakId) {
     if (opgeslagen === null || opgeslagen === undefined) return { record: legeOpslag(), gemigreerd: false };
-    if (opgeslagen.versie === 1) return { record: vanVersie1(opgeslagen), gemigreerd: true };
-    if (opgeslagen.versie !== OPSLAG_VERSIE) {
+    let record = opgeslagen;
+    if (record.versie === 1) record = vanVersie1(record);
+    if (record.versie === 2) record = vanVersie2(record, maakId);
+    if (record.versie !== OPSLAG_VERSIE) {
       throw new Error('Onbekende opslagversie: ' + opgeslagen.versie);
     }
-    return { record: opgeslagen, gemigreerd: false };
+    return { record, gemigreerd: record !== opgeslagen };
   }
 
   // A speler as the letterspel shows them.
@@ -66,10 +96,11 @@
     return uit;
   }
 
-  // `stickers` lists the sticker pictures a finished ronde can earn.
-  function maakSpel({ woordenlijst, stickers = [], opslag, random }) {
+  // `stickers` lists the sticker pictures a finished ronde can earn. `maakId` makes speler ids and
+  // `klok` tells the time (ms); both can be injected so tests know what they get.
+  function maakSpel({ woordenlijst, stickers = [], opslag, random, maakId = willekeurigeId, klok = () => Date.now() }) {
     const geladen = opslag.laad();
-    const { record: opgeslagen, gemigreerd } = leesOpgeslagen(geladen);
+    const { record: opgeslagen, gemigreerd } = leesOpgeslagen(geladen, maakId);
     // After an update the old record is kept aside first. If even that can't be written, nothing
     // is saved this session: the old record stays as it is, rather than risk losing it.
     let opslaan = true;
@@ -93,14 +124,16 @@
     function voegSpelerToe(naam, dier) {
       naam = String(naam || '').trim();
       if (!naam || !dier) return null;
-      const id = opgeslagen.volgendId++;
+      const id = maakId();
       opgeslagen.spelers.push(nieuweSpeler(id, naam, dier));
       bewaar();
       return id;
     }
 
     function verwijderSpeler(id) {
+      if (!opgeslagen.spelers.some((s) => s.id === id)) return;
       opgeslagen.spelers = opgeslagen.spelers.filter((s) => s.id !== id);
+      opgeslagen.verwijderd.push(id);
       if (speler && speler.id === id) {
         speler = null;
         letterVoortgang = null;
@@ -114,6 +147,7 @@
       const record = opgeslagen.spelers.find((s) => s.id === id);
       if (!record) return;
       record[spelNaam] = NIEUWE_VOORTGANG[spelNaam]();
+      record.opnieuwBegonnen[spelNaam]++;
       if (record === speler && spelNaam === 'letterspel') {
         letterVoortgang = record.letterspel;
         ronde = null;
@@ -462,6 +496,7 @@
       if (reeksOp()) {
         // The ronde is finished (herhaalstapel included): maybe a new level, always a sticker.
         // An uitdaging opens no level; passing it earns its gouden sticker instead.
+        letterVoortgang.laatsteRonde = klok();
         if (ronde.uitdaging) {
           ronde.gouden = ronde.fouten.length <= MAX_FOUTEN_OM_DOOR_TE_GAAN;
           ronde.sticker = ronde.gouden ? geefGoudenSticker(zoekUitdaging(ronde.uitdaging)) : geefSticker();

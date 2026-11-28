@@ -1,8 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { maakSpel } = require('../js/spel.js');
-const { maakGeheugenOpslag } = require('../js/opslag.js');
-const { vasteRandom, testWoordenlijst, speelWoord } = require('./helpers.js');
+const { opslagMet, idVan, vasteRandom, testWoordenlijst, speelWoord } = require('./helpers.js');
 
 // What the first version of the game saved: Sam at level 2 with an oefenwoord that is
 // halfway learned, stickers, and Daan who just started.
@@ -23,34 +22,24 @@ const VERSIE_1 = {
   ],
 };
 
-function opslagMet(record) {
-  const opslag = maakGeheugenOpslag();
-  opslag.bewaar(record);
-  return opslag;
-}
-
 function open(opslag) {
   return maakSpel({ woordenlijst: testWoordenlijst, stickers: ['vlinder', 'zebra'], opslag, random: vasteRandom(2) });
 }
 
 test('progress saved by the first version is all still there', () => {
   const spel = open(opslagMet(VERSIE_1));
-  assert.deepEqual(spel.spelers(), [
-    { id: 1, naam: 'Sam', dier: 'uil', hoogsteLevel: 2, oefenwoorden: ['bel', 'vis'], stickers: ['vlinder', 'trofee', 'vlinder'] },
-    { id: 2, naam: 'Daan', dier: 'vos', hoogsteLevel: 1, oefenwoorden: [], stickers: [] },
+  assert.deepEqual(spel.spelers().map(({ id, ...rest }) => rest), [
+    { naam: 'Sam', dier: 'uil', hoogsteLevel: 2, oefenwoorden: ['bel', 'vis'], stickers: ['vlinder', 'trofee', 'vlinder'] },
+    { naam: 'Daan', dier: 'vos', hoogsteLevel: 1, oefenwoorden: [], stickers: [] },
   ]);
-  const sam = spel.spelers()[0].id;
-  spel.kiesSpeler(sam);
+  spel.kiesSpeler(idVan(spel, 'Sam'));
   assert.equal(spel.levels()[1].open, true);
   assert.equal(spel.stickerboek().find((s) => s.sticker === 'vlinder').aantal, 2);
-
-  // A new speler gets the next free id, as before.
-  assert.equal(spel.voegSpelerToe('Mila', 'aap'), 3);
 });
 
 test('an oefenwoord keeps its streak through the update', () => {
   const spel = open(opslagMet(VERSIE_1));
-  spel.kiesSpeler(1);
+  spel.kiesSpeler(idVan(spel, 'Sam'));
   spel.startRonde(1);
   assert.equal(spel.toestand().woord.tekst, 'bel');
   speelWoord(spel, 'goed'); // bel had one right already: now it is learned
@@ -61,7 +50,7 @@ test('an oefenwoord keeps its streak through the update', () => {
 test('the update saves the new version at once and keeps the old record as a backup', () => {
   const opslag = opslagMet(VERSIE_1);
   open(opslag);
-  assert.equal(opslag.laad().versie, 2);
+  assert.equal(opslag.laad().versie, 3);
   assert.deepEqual(opslag.laadReservekopie('versie-1'), VERSIE_1);
 
   // Reopening reads the new version without migrating again.
@@ -76,9 +65,9 @@ test('passing the last level survives the update', () => {
     uitdagingen: [{ uitdaging: 4, naLevel: 12, paren: [['b', 'd']], afleiders: 1, sticker: 'trofee', woorden: testWoordenlijst.levels[0].woorden }],
   };
   const spel = maakSpel({ woordenlijst, opslag: opslagMet(VERSIE_1), random: vasteRandom(2) });
-  spel.kiesSpeler(1);
+  spel.kiesSpeler(idVan(spel, 'Sam'));
   assert.equal(spel.uitdagingen()[0].open, true);
-  spel.kiesSpeler(2);
+  spel.kiesSpeler(idVan(spel, 'Daan'));
   assert.equal(spel.uitdagingen()[0].open, false);
 });
 
@@ -99,7 +88,7 @@ test('if the backup cannot be written, the old record is never overwritten', () 
   const opslag = opslagMet(VERSIE_1);
   opslag.bewaarReservekopie = () => false; // e.g. the browser's storage is full
   const spel = open(opslag);
-  spel.kiesSpeler(1);
+  spel.kiesSpeler(idVan(spel, 'Sam'));
   spel.startRonde(1);
   while (spel.toestand().fase === 'woord') speelWoord(spel, 'goed');
   assert.equal(spel.toestand().fase, 'klaar', 'the game still works this session');
