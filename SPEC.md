@@ -149,6 +149,25 @@ The game is in Dutch, uses minimal text and big icons, and needs no reading to p
 89. As a parent, I want the online game to open without internet once it has been opened before, so that she can play in the car.
 90. As a parent, I want to set up the online database once with a step-by-step guide, so that I don't need to understand it.
 
+### Leesspel (fourth version)
+
+The speler reads well, but reads too fast: after a few words she predicts the rest of the sentence and fills in words she didn't really read. The leesspel rewards reading every word precisely, and makes guessing fail.
+
+91. As a speler, I want a third spel, the leesspel, on the spel choice screen, so that I can practise reading.
+92. As a parent, I want the spel choice screen to have room for more spellen later, so that new spellen can be added without redesigning it.
+93. As a speler, I want to read a short verhaaltje in which one word has been swapped for a word that looks almost the same (*kat* → *kas*), and find that foutje, so that I learn to read every word instead of guessing.
+94. As a speler, I want to tap a word to mark it and then press ✓ to check it, so that I think once more before answering.
+95. As a speler, when I found the foutje, I want it to turn into the right word (*kas* → *kat*) with a happy animation, so that I see what should have been there.
+96. As a speler, when I tapped a word that was right, I want it to shake and get one more try; after a second miss I want to see the foutje with the right word above it, so that I see where I read too fast.
+97. As a speler, I want verhaaltjes I missed to come back once at the end of the ronde, like the herhaalstapel.
+98. As a speler, I want levels that grow from 2 sentences to 5 lines, and foutjes that look more and more like the right word, ending with the confusable letters I find hard (b/d, p, s/z).
+99. As a speler, in the last level, I want some verhaaltjes to have no foutje at all, with an "alles klopt 👍" button, so that I learn to read to the end.
+100. As a speler, I want no clock and no stars for speed, so that reading slowly is never punished.
+101. As a speler, I want a sticker after every ronde from the leesspel's own set (underwater world), in its own stickerboek.
+102. As a parent, I want every foutje to be a real Dutch word that differs from the right word in one klank, checked automatically, so that there is never a second right answer.
+103. As a parent, I want an overview of all verhaaltjes that I can read through, so that I can check they are good and fun before she plays them.
+104. As a parent, I want the leesspel's progress shared with the gezin like the other spellen.
+
 ## Implementation Decisions
 
 - **Platform and language**: A static website in plain HTML, CSS and JavaScript. There is no framework and no build step, so the game runs by opening the page in a browser (also from the local file system) and can later be put on GitHub Pages unchanged. Python was considered but doesn't fit: Python in the browser (Pyodide) is too heavy for a phone, and a Python server rules out free static hosting.
@@ -226,6 +245,18 @@ The game is in Dutch, uses minimal text and big icons, and needs no reading to p
 - **Offline opening**: a service worker keeps the game's files, so the online address also opens without internet. A new version is picked up the next time the game is opened with internet.
 - **Firebase setup**: the parent creates the project once with a Google account, following a step-by-step guide made by the developer; the developer writes the database rules and the settings file.
 
+### Fourth version: leesspel
+
+- **Leesspel module**: a rules module next to the spel and rekenspel modules, with no DOM code. It takes its progress store from the spel module (the chosen speler's `leesspel` part, ADR 0002), the verhaaltjes data and randomness. Roughly: start a ronde on a level; tap a word (marks it, tapping another moves the mark, tapping it again removes it); tap "alles klopt"; press ✓ (returns found, try-again, or missed with the foutje and its right word); next verhaaltje; stop; state to render.
+- **Spel choice**: a grid of two tiles per row that scrolls when there are more than four spellen. The leesspel tile shows a line of text with one word underlined in red.
+- **Verhaaltjes data**: a data file (strict JSON in a script, ADR 0001) with per level its verhaaltjes. A verhaaltje is its sentences, plus where its foutje is and what the right word is (or no foutje). Sentences are normal Dutch with capitals and full stops; punctuation sticks to its word and is not a separate tap. The foutje is never the first word of a sentence.
+- **Levels**: 6 to start with, tuned after playing. 1: 2 sentences, a clearly different word; 2: 3 sentences, clearly different; 3: 4 sentences, a lookalike word (*bal* → *bel*), sometimes b/d; 4: 5 lines, lookalike, more b/d; 5: 5 lines, mostly b/d, also p and s/z; 6: as 5, and about 1 in 5 verhaaltjes has no foutje. Short words in levels 1 and 2; otherwise ordinary words from children's books, not limited to klanken.
+- **Rondes**: 5 verhaaltjes. A verhaaltje is a fout when the foutje wasn't found in two tries (or "alles klopt" was wrong twice). Fouten come back once at the end. At most 1 fout opens the next level. Every finished ronde earns a sticker from the leesspel's set (about 36, underwater world). No clock, no stars.
+- **Foutjes**: always a real Dutch word, one klank different from the right word, in a place where the sentence strongly predicts the right word. The swap must not also make sense (no second right answer). Pytest checks every foutje against an open Dutch word list kept for the tests (OpenTaal), that it differs from its right word in exactly one klank, and that each verhaaltje has exactly one foutje (or none in level 6).
+- **Overview for the parent**: a page made from the verhaaltjes data that shows every verhaaltje with its foutje and right word, per level.
+- **Opslag version 4**: each speler gets a `leesspel` part (highest level, stickers) and an "opnieuw begonnen" count for it. A version-3 record is migrated on load; the gezin's record is migrated when read. A device still on the older version can't merge a version-4 record and stops sharing until it opens with internet and picks up the new version (no progress is lost). The leesspel gets a merge rule like the rekenspel's (highest level, highest sticker count).
+- **Order of building**: the walking skeleton with a few level-1 verhaaltjes first, then levels, then "alles klopt", while the verhaaltjes data and its checks grow alongside.
+
 ## Testing Decisions
 
 - **What a good test is**: tests use the spel module's public interface the way a speler would. They start a ronde, place and remove tegels, press ✓ and finish rondes. Then they assert on outcomes the speler would notice: was the woord right, which vakjes were marked wrong, what's on the herhaalstapel, which oefenwoorden open the next ronde, did a level unlock, was a sticker earned. Tests don't reach into internal data structures or private helpers, so the inside can be refactored freely.
@@ -235,6 +266,7 @@ The game is in Dutch, uses minimal text and big icons, and needs no reading to p
 - **Woordenlijst checks**: a small Python script with pytest checks the data: every woord has a picture file, its klanken joined together spell the woord, there are no duplicates, every level has enough woorden for a ronde, and the early levels only use the klanken patterns they allow. (The mixed levels deliberately reuse woorden: level 4 from levels 1 to 3, level 9 the 4-6 klank woorden of levels 5 to 8, and level 12 the hardest woorden of levels 10 and 11. No other woord is in two levels. Uitdagingen reuse woorden from the levels before them, with the same klanken and picture.)
 - **Second version seams**: the spel module (uitdagingen, migration), and the new rekenspel module with an injected fake clock. Key scenarios: twin afleiders; an uitdaging opens only after its level is passed and never blocks the ladder; gouden sticker at ≤1 fout, normal otherwise; a version-1 record migrates without losing anything; stars by time per level; wrong answers give 0 stars and return once after the 8; 20 of 24 passes; level 1 opens two levels; no answer below 0; reset clears only one spel. pytest checks the uitdagingen data (every woord has a pair klank, pictures exist) and the sporen data (well-formed, limits decreasing).
 - **Third version seams**: a new gezin module with the merge rules as a pure function, and sync with an injected fake Firestore (so no network in tests). Key scenarios: merging never lowers a level; stickers take the highest count; started-over beats more progress; a deleted speler stays deleted; first link matches by name and dier; a version-2 record migrates to version 3; a write that loses the race starts again; offline sync keeps playing from the device's record.
+- **Fourth version seams**: the new leesspel module, through its public interface, with fixed randomness and a small test set of verhaaltjes. Key scenarios: tapping marks one word and moves the mark; ✓ needs a mark; found, try again, missed after two tries; "alles klopt" right and wrong; fouten return once; at most 1 fout opens the next level; a sticker every ronde; version-3 records migrate to version 4; the leesspel merges like the rekenspel. Pytest checks the verhaaltjes data as described above.
 - **Offline list**: pytest checks that the list of files the service worker keeps (`data/bestanden.js`) names exactly the game's files, including everything `index.html` loads.
 - **Not automatically tested**: the screen code (layout, animations, tap and drag handling). It's checked by hand in a phone-sized and a laptop browser window.
 - **Prior art**: none. This is a new project.
@@ -248,7 +280,9 @@ The game is in Dutch, uses minimal text and big icons, and needs no reading to p
 - Single-letter tegels and spelling rules like open/closed syllables (bomen/boom) or -d/-t endings.
 - AI-generated or custom pictures.
 - A parent dashboard, statistics or progress reports.
-- Capital letters, sentences, or handwriting input.
+- Capital letters, sentences, or handwriting input in the letterspel (the leesspel has normal sentences).
+- Reading aloud with speech recognition or an AI model in the leesspel: speech models also fill in the word they expect, so they would miss exactly the words read too fast; and the child's voice would go to an outside company.
+- Pictures with the verhaaltjes (they help guessing).
 - An install prompt or app manifest (the online game does open offline, through a service worker).
 - Languages other than Dutch.
 
@@ -257,4 +291,4 @@ The game is in Dutch, uses minimal text and big icons, and needs no reading to p
 - The project folder is synced by OneDrive. It's a git repository with a public GitHub remote (`leerspel`); commits use the GitHub noreply address, and the child's real name is kept out of the repository.
 - The parent (a data scientist working mainly in Python) does not intend to edit the woordenlijst by hand. It is maintained by the developer (agent), but it must stay a readable data file.
 - Woorden must be unambiguous from the picture alone, since there's no sound yet (e.g. avoid a cat picture that could be *kat* or *poes*; pick one and use it consistently, preferring the word Veilig Leren Lezen uses).
-- Ideas parked for later: tile sounds via recorded clips, a speaker button with Dutch speech, letter-tile levels for spelling rules, nicer or AI-generated pictures.
+- Ideas parked for later: tile sounds via recorded clips, a speaker button with Dutch speech, letter-tile levels for spelling rules, nicer or AI-generated pictures; replacing the letterspel's uitdaging after level 6 (short versus long klanken, which she finds easy) with more b/d, which she finds hard.

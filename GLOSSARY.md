@@ -47,7 +47,7 @@ A child who plays, with their own name and dier. A speler has separate progress 
 _Avoid_: User, profile, account
 
 **Spel**:
-One of the games a speler chooses after choosing who plays: the **letterspel** (spelling woorden from tegels) or the **rekenspel** (sums). Each spel has its own levels and its own stickerboek.
+One of the games a speler chooses after choosing who plays: the **letterspel** (spelling woorden from tegels), the **rekenspel** (sums) or the **leesspel** (finding the foutje in a verhaaltje). Each spel has its own levels and its own stickerboek.
 _Avoid_: Game, app, mode
 
 **Som**:
@@ -79,8 +79,16 @@ A short series of 8 woorden played in one go, ending with a reward.
 _Avoid_: Game, session, round
 
 **Fout**:
-A woord where at least one tegel was in the wrong vakje when the child pressed OK.
+Something the child answered wrong: in the letterspel a woord where at least one tegel was in the wrong vakje when the child pressed OK; in the leesspel a verhaaltje whose foutje wasn't found in two tries.
 _Avoid_: Error, wrong answer
+
+**Verhaaltje**:
+A short text of 2 to 5 sentences in the leesspel, in which the child looks for the foutje.
+_Avoid_: Story, text, passage
+
+**Foutje**:
+The one word in a verhaaltje that was swapped for a real word that looks almost the same and differs in one klank (*kas* where *kat* belongs). Not to be confused with a fout, which is the child's wrong answer.
+_Avoid_: Typo, error, mistake, swapped word
 
 **Herhaalstapel**:
 The woorden from one ronde that had a fout, played once more straight after that ronde.
