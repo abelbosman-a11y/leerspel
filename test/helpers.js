@@ -82,4 +82,12 @@ function speelWoord(spel, manier) {
   spel.volgendWoord();
 }
 
-module.exports = { vasteRandom, testWoordenlijst, kiesNieuweSpeler, tik, speelWoord };
+// A real data file from data/: strict JSON wrapped in `var NAAM = ...;` (ADR 0001).
+function leesData(bestand) {
+  const tekst = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'data', bestand), 'utf8');
+  const begin = Math.min(...['{', '['].map((t) => tekst.indexOf(t)).filter((i) => i >= 0));
+  const eind = Math.max(tekst.lastIndexOf('}'), tekst.lastIndexOf(']'));
+  return JSON.parse(tekst.slice(begin, eind + 1));
+}
+
+module.exports = { leesData, vasteRandom, testWoordenlijst, kiesNieuweSpeler, tik, speelWoord };

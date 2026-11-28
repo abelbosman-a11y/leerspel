@@ -44,6 +44,10 @@ _Avoid_: Question, exercise, sum
 A track in the rekenspel: one kind of som (for example adding up to 10), with its own levels. Higher levels in a spoor ask for the same kind of som, answered faster. Passing level 1 of a spoor opens both level 2 of that spoor and level 1 of the next spoor.
 _Avoid_: Track, world, chapter
 
+**Tafel**:
+The sommen `1 × n` up to `10 × n` for one number `n`, learned as a group ("de tafel van 5").
+_Avoid_: Times table, multiplication table
+
 **Ster**:
 The score for one som: one for right, two for faster, three for fast; none for wrong. Never shown while she is still thinking.
 _Avoid_: Point, score, sticker

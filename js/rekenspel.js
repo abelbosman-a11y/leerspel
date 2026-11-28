@@ -37,6 +37,35 @@
       }
       return sommen;
     },
+    // A teen and a single digit, staying within the same ten: 13 + 4, 18 − 5.
+    'binnen-tiental'() {
+      const sommen = [];
+      for (let a = 11; a <= 19; a++) {
+        const eenheden = a % 10;
+        for (let b = 1; eenheden + b <= 9; b++) sommen.push({ a, teken: '+', b, antwoord: a + b });
+        for (let b = 1; b <= eenheden; b++) sommen.push({ a, teken: '−', b, antwoord: a - b });
+      }
+      return sommen;
+    },
+    // Across ten: 8 + 5, 14 − 6.
+    'over-tiental'() {
+      const sommen = [];
+      for (let a = 2; a <= 9; a++) {
+        for (let b = 2; b <= 9; b++) if (a + b > 10) sommen.push({ a, teken: '+', b, antwoord: a + b });
+      }
+      for (let a = 11; a <= 18; a++) {
+        for (let b = 2; b <= 9; b++) if (a - b < 10) sommen.push({ a, teken: '−', b, antwoord: a - b });
+      }
+      return sommen;
+    },
+    // The tables in `spoor.tafels`: 1 × 5 up to 10 × 5.
+    keer(spoor) {
+      const sommen = [];
+      for (const b of spoor.tafels) {
+        for (let a = 1; a <= 10; a++) sommen.push({ a, teken: '×', b, antwoord: a * b });
+      }
+      return sommen;
+    },
   };
 
   // Every som a spoor can ask.

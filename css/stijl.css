@@ -427,7 +427,7 @@ button {
 /* --- rekenspel: the som and the number keys ------------------------------ */
 .som-regel {
   margin-top: 40px;
-  font-size: 64px;
+  font-size: min(64px, 11vw); /* the widest som, 10 × 10 = 100, still fits a small phone */
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -435,10 +435,10 @@ button {
   white-space: pre;
 }
 .antwoord {
-  min-width: 110px;
-  height: 92px;
-  padding: 0 10px;
-  border-radius: 20px;
+  min-width: 1.7em;
+  height: 1.45em;
+  padding: 0 0.15em;
+  border-radius: 0.3em;
   border: 3px dashed var(--vakje-rand);
   background: var(--vakje);
   display: flex;
