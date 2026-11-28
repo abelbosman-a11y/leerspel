@@ -3,6 +3,9 @@ const assert = require('node:assert/strict');
 const { maakRekenspel, SOMMEN_PER_RONDE } = require('../js/rekenspel.js');
 const { vasteRandom } = require('./helpers.js');
 
+// Every level of spoor 1 is open, so these tests can play any of them.
+const VOORTGANG = { lees: () => ({ hoogsteLevel: { 1: 4 } }), bewaar() {} };
+
 const SPOREN = {
   tijden: [
     { drieSterren: 15, tweeSterren: 30 },
@@ -21,7 +24,7 @@ function maakKlok() {
 
 function start(seed = 1) {
   const klok = maakKlok();
-  const reken = maakRekenspel({ sporen: SPOREN, random: vasteRandom(seed), klok });
+  const reken = maakRekenspel({ sporen: SPOREN, random: vasteRandom(seed), klok, voortgang: VOORTGANG });
   reken.startRonde(1, 1);
   return { reken, klok };
 }
@@ -74,7 +77,7 @@ test('a right answer earns stars by how fast it came', () => {
 
 test('higher levels ask for faster answers', () => {
   const klok = maakKlok();
-  const reken = maakRekenspel({ sporen: SPOREN, random: vasteRandom(1), klok });
+  const reken = maakRekenspel({ sporen: SPOREN, random: vasteRandom(1), klok, voortgang: VOORTGANG });
   reken.startRonde(1, 2);
   assert.equal(beantwoord(reken, klok, 'goed', 12).sterren, 2);
 });
@@ -152,7 +155,7 @@ test('a ronde can be stopped halfway', () => {
 });
 
 test('a spoor or level that does not exist cannot be started', () => {
-  const reken = maakRekenspel({ sporen: SPOREN, random: vasteRandom(1), klok: maakKlok() });
+  const reken = maakRekenspel({ sporen: SPOREN, random: vasteRandom(1), klok: maakKlok(), voortgang: VOORTGANG });
   assert.throws(() => reken.startRonde(9, 1));
   assert.throws(() => reken.startRonde(1, 3));
   assert.throws(() => reken.startRonde(1, 0));

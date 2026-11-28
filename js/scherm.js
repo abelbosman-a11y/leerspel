@@ -22,11 +22,16 @@
     opslag: maakLocalStorageOpslag(),
     random: Math.random,
   });
-  const reken = maakRekenspel({ sporen: window.SPOREN, random: Math.random, klok: () => performance.now() });
+  const reken = maakRekenspel({
+    sporen: window.SPOREN,
+    random: Math.random,
+    klok: () => performance.now(),
+    voortgang: spel.rekenOpslag,
+  });
   const scherm = document.getElementById('scherm');
 
   // Which page is shown: the speler choice, the new-speler form, the spel choice,
-  // the level choice, the stickerboek, the letterspel game, or the rekenspel game.
+  // the level choice, the stickerboek, the letterspel game, the sporen choice, or the rekenspel game.
   let pagina = 'spelers';
   let paginaWissels = 0;
   let pauze = false; // true while the happy animation or the wrong-tegel marks are showing
@@ -78,6 +83,7 @@
     if (pagina === 'levels') return tekenLevels();
     if (pagina === 'stickerboek') return tekenStickerboek();
     if (pagina === 'reken') return tekenReken();
+    if (pagina === 'sporen') return tekenSporen();
     const t = spel.toestand();
     if (t.fase === 'woord') tekenWoord(t);
     else if (t.fase === 'klaar') tekenEinde(t);
@@ -159,7 +165,7 @@
     const rekenspel = maak('button', 'spel-knop rekenspel', { type: 'button' });
     rekenspel.setAttribute('aria-label', 'Rekenspel');
     rekenspel.append(maak('span', 'som', { textContent: '1+2' }));
-    rekenspel.addEventListener('click', () => speelSpoor(1, 1));
+    rekenspel.addEventListener('click', () => naar('sporen'));
     lijst.append(letterspel, rekenspel);
     scherm.append(kop, lijst);
   }
@@ -486,6 +492,24 @@
     naar('reken');
   }
 
+  // The sporen: one row per spoor, its example som and its 4 levels (locked ones locked).
+  function tekenSporen() {
+    const kop = spelerKop('Ander spel', 'spellen');
+    const rooster = maak('div', 'sporen');
+    for (const spoor of reken.sporenOverzicht()) {
+      const rij = maak('div', 'spoor-rij');
+      rij.append(maak('span', 'spoor-voorbeeld', { textContent: spoor.voorbeeld }));
+      for (const { level, open } of spoor.levels) {
+        const tegel = knop(open ? 'level spoor-level' : 'level spoor-level dicht', open ? String(level) : '🔒',
+          `Spoor ${spoor.spoor} level ${level}`, () => speelSpoor(spoor.spoor, level));
+        tegel.disabled = !open;
+        rij.append(tegel);
+      }
+      rooster.append(rij);
+    }
+    scherm.append(kop, rooster);
+  }
+
   function tekenReken() {
     const t = reken.toestand();
     if (t.fase === 'som') tekenSom(t);
@@ -499,7 +523,7 @@
     boven.append(
       knop('thuis klein', '🏠', 'Stoppen', () => {
         reken.stopRonde();
-        naar('spellen');
+        naar('sporen');
       }),
       voortgangStippen(t.positie, t.aantal, t.inHerhaalstapel),
     );
@@ -548,17 +572,27 @@
     return toets;
   }
 
-  // End of a rekenspel ronde: the sterren earned out of the most possible.
+  // End of a rekenspel ronde: the sterren earned out of the most possible, and any newly opened
+  // levels. With the next level of this spoor open, ▶ goes straight into it; otherwise ↻ plays again.
   function tekenRekenEinde(t) {
     const einde = maak('div', 'einde');
     einde.append(
       maak('img', 'plaatje', { src: FEEST_PLAATJE, alt: '', draggable: false }),
       maak('div', 'sterren-totaal', { textContent: `⭐ ${t.sterren} / ${t.maxSterren}` }),
     );
+    if (t.volgendLevel || t.nieuweSporen.length > 0) {
+      const nieuw = maak('div', 'nieuwe-levels');
+      if (t.volgendLevel) nieuw.append(maak('div', 'level nieuw-level', { textContent: String(t.volgendLevel.level) }));
+      for (const s of t.nieuweSporen) nieuw.append(maak('div', 'level nieuw-level', { textContent: s.voorbeeld }));
+      einde.append(nieuw);
+    }
+    const volgende = t.volgendLevel;
     const knoppen = maak('div', 'einde-knoppen');
     knoppen.append(
-      knop('thuis', '🏠', 'Naar huis', () => naar('spellen')),
-      knop('opnieuw', '↻', 'Nog een keer', () => speelSpoor(t.spoor, t.level)),
+      knop('thuis', '🏠', 'Naar de sporen', () => naar('sporen')),
+      volgende
+        ? knop('opnieuw', '▶', 'Volgend level', () => speelSpoor(volgende.spoor, volgende.level))
+        : knop('opnieuw', '↻', 'Nog een keer', () => speelSpoor(t.spoor, t.level)),
     );
     einde.append(knoppen);
     scherm.append(einde);

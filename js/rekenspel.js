@@ -9,6 +9,8 @@
   const SOMMEN_PER_RONDE = 8;
   const MAX_CIJFERS = 3;
   const STERREN_PER_SOM = 3;
+  const LEVELS_PER_SPOOR = 4;
+  const STERREN_OM_DOOR_TE_GAAN = 20; // of the 24 from the first answers of the 8 sommen
 
   function schud(lijst, random) {
     const uit = lijst.slice();
@@ -28,6 +30,13 @@
       }
       return sommen;
     },
+    min(spoor) {
+      const sommen = [];
+      for (let a = 2; a <= spoor.tot; a++) {
+        for (let b = 1; b < a; b++) sommen.push({ a, teken: '−', b, antwoord: a - b });
+      }
+      return sommen;
+    },
   };
 
   // Every som a spoor can ask.
@@ -39,8 +48,51 @@
 
   // `sporen`: the sporen data (time limits per level, and each spoor's rule).
   // `klok`: the time in milliseconds, injected so tests can control how fast a speler answers.
-  function maakRekenspel({ sporen, random, klok }) {
+  // `voortgang`: the chosen speler's rekenspel progress. `lees()` gives it (an object this module
+  // fills in, or null without a speler) and `bewaar()` saves it. The spel module owns the saved
+  // record of all spelers, so both spellen save into the same record without overwriting each other.
+  // Progress: { hoogsteLevel: { <spoor>: <highest open level> } }.
+  function maakRekenspel({ sporen, random, klok, voortgang }) {
     let ronde = null;
+
+    // The highest open level of a spoor: level 1 of spoor 1 is open from the start.
+    function hoogsteOpen(spoorNummer) {
+      const v = voortgang.lees();
+      const hoogste = (v && v.hoogsteLevel && v.hoogsteLevel[spoorNummer]) || 0;
+      return spoorNummer === sporen.sporen[0].spoor ? Math.max(hoogste, 1) : hoogste;
+    }
+
+    // Opens a level (never closes one). Returns whether it was newly opened.
+    function zetOpen(spoorNummer, level) {
+      if (level <= hoogsteOpen(spoorNummer)) return false;
+      const v = voortgang.lees();
+      v.hoogsteLevel = v.hoogsteLevel || {};
+      v.hoogsteLevel[spoorNummer] = level;
+      return true;
+    }
+
+    // All sporen in order, each with its example som and its levels, open or not.
+    function sporenOverzicht() {
+      return sporen.sporen.map((s) => {
+        const hoogste = hoogsteOpen(s.spoor);
+        const levels = [];
+        for (let level = 1; level <= LEVELS_PER_SPOOR; level++) levels.push({ level, open: level <= hoogste });
+        return { spoor: s.spoor, voorbeeld: s.voorbeeld, levels };
+      });
+    }
+
+    // At the end of a ronde: with enough sterren the level is passed. Level 1 opens level 2 and the
+    // next spoor; levels 2 and 3 open the next level. Returns the newly opened levels.
+    function verwerkGehaald() {
+      ronde.gehaald = ronde.sterren >= STERREN_OM_DOOR_TE_GAAN;
+      if (!ronde.gehaald) return;
+      const kandidaten = [];
+      if (ronde.level < LEVELS_PER_SPOOR) kandidaten.push({ spoor: ronde.spoor, level: ronde.level + 1 });
+      const volgende = sporen.sporen[sporen.sporen.indexOf(zoekSpoor(ronde.spoor)) + 1];
+      if (ronde.level === 1 && volgende) kandidaten.push({ spoor: volgende.spoor, level: 1 });
+      ronde.nieuweLevels = kandidaten.filter((k) => zetOpen(k.spoor, k.level));
+      if (ronde.nieuweLevels.length > 0) voortgang.bewaar();
+    }
 
     function zoekSpoor(nummer) {
       return sporen.sporen.find((s) => s.spoor === nummer);
@@ -70,10 +122,12 @@
     }
 
     function startRonde(spoorNummer, level) {
+      if (!voortgang.lees()) throw new Error('Kies eerst een speler');
       const spoor = zoekSpoor(spoorNummer);
       if (!spoor) throw new Error('Spoor ' + spoorNummer + ' bestaat niet');
       const tijden = tijdenVoor(spoor, level);
       if (!tijden) throw new Error('Spoor ' + spoorNummer + ' heeft geen level ' + level);
+      if (level > hoogsteOpen(spoorNummer)) throw new Error('Spoor ' + spoorNummer + ' level ' + level + ' is nog op slot');
       ronde = {
         spoor: spoorNummer,
         level,
@@ -84,6 +138,8 @@
         inHerhaalstapel: false,
         index: 0,
         sterren: 0,
+        gehaald: false,
+        nieuweLevels: [],
       };
       zetSomKlaar();
     }
@@ -142,7 +198,8 @@
         ronde.herhaalstapel = ronde.fouten.slice();
         ronde.index = 0;
       }
-      if (!reeksOp()) zetSomKlaar();
+      if (reeksOp()) verwerkGehaald();
+      else zetSomKlaar();
     }
 
     function toestand() {
@@ -154,6 +211,12 @@
           level: ronde.level,
           sterren: ronde.sterren,
           maxSterren: ronde.sommen.length * STERREN_PER_SOM,
+          gehaald: ronde.gehaald,
+          nieuweLevels: ronde.nieuweLevels.map((l) => ({ ...l })),
+          // For the end screen: the next level of this spoor if it just opened, and new sporen.
+          volgendLevel: ronde.nieuweLevels.find((l) => l.spoor === ronde.spoor) || null,
+          nieuweSporen: ronde.nieuweLevels.filter((l) => l.spoor !== ronde.spoor)
+            .map((l) => ({ spoor: l.spoor, voorbeeld: zoekSpoor(l.spoor).voorbeeld })),
         };
       }
       return {
@@ -171,8 +234,8 @@
       };
     }
 
-    return { startRonde, stopRonde, typCijfer, wisCijfer, drukOk, volgendeSom, toestand };
+    return { sporenOverzicht, startRonde, stopRonde, typCijfer, wisCijfer, drukOk, volgendeSom, toestand };
   }
 
-  return { maakRekenspel, SOMMEN_PER_RONDE };
+  return { maakRekenspel, SOMMEN_PER_RONDE, LEVELS_PER_SPOOR };
 });

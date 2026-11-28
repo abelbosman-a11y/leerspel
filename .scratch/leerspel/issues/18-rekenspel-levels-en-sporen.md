@@ -6,12 +6,17 @@ See `SPEC.md` (user stories 72–74, 77; Second version → Stars, Passing).
 
 **Blocked by:** 17 (Rekenspel walking skeleton)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The rekenspel module gets the opslag injected (it has none yet), using the speler's `rekenspel` progress
-- [ ] Time limits per level in the sporen data, overridable per spoor
-- [ ] Passing at ≥20 of 24 stars from first attempts only
-- [ ] Opening rules as above, saved in opslag
-- [ ] Sporen grid screen; end screen shows stars and whether a level opened
-- [ ] Tests cover passing, the two-way opening from level 1, and that only first attempts count
-- [ ] pytest checks the sporen data (well-formed, limits decreasing per level)
+- [x] The rekenspel module gets the opslag injected (it has none yet), using the speler's `rekenspel` progress
+- [x] Time limits per level in the sporen data, overridable per spoor
+- [x] Passing at ≥20 of 24 stars from first attempts only
+- [x] Opening rules as above, saved in opslag
+- [x] Sporen grid screen; end screen shows stars and whether a level opened
+- [x] Tests cover passing, the two-way opening from level 1, and that only first attempts count
+- [x] pytest checks the sporen data (well-formed, limits decreasing per level)
+
+## Comments
+
+- Instead of the raw opslag, the rekenspel gets `spel.rekenOpslag` (the chosen speler's `rekenspel` part, saved with the one record). See `docs/adr/0002-one-saved-record-owned-by-the-spel-module.md`.
+- The end screen offers ▶ into the next level of the same spoor when it just opened; 🏠 in the rekenspel goes back to the sporen.

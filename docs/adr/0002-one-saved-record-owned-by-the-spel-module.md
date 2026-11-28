@@ -1,0 +1,5 @@
+# One saved record, owned by the spel module
+
+All spelers and their progress in both spellen are saved as one versioned record, and the spel module (the letterspel rules) is the only one that loads and saves it. The rekenspel module does not get the opslag: it gets a small progress store (`spel.rekenOpslag`: read the chosen speler's `rekenspel` part, save) and fills that part in itself.
+
+We did it this way because two modules that each load the record and save it whole would overwrite each other's changes: a sticker earned in the rekenspel would undo a level opened in the letterspel, or the other way round. Alternatives were a separate record per spel (two keys, two versions, and a speler's name and animal kept in sync across them) or a new shared spelers module that both spellen use. The second is cleaner but meant reworking every existing test around `maakSpel`; for two spellen the store passed from the spel module is enough. If a third spel arrives, moving the spelers and the record into their own module is the natural next step.

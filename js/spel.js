@@ -493,7 +493,14 @@
       return speler && spelerSamenvatting(speler);
     }
 
-    return { spelers, voegSpelerToe, verwijderSpeler, kiesSpeler, levels, uitdagingen, stickerboek, startRonde, startUitdaging, stopRonde, plaatsTegel, plaatsTegelIn, haalTegelTerug, drukOk, volgendWoord, toestand };
+    // Where the rekenspel module keeps its progress: the chosen speler's `rekenspel` part (null
+    // without a speler), saved with the one record of all spelers (see docs/adr/0002).
+    const rekenOpslag = {
+      lees: () => speler && speler.rekenspel,
+      bewaar,
+    };
+
+    return { rekenOpslag, spelers, voegSpelerToe, verwijderSpeler, kiesSpeler, levels, uitdagingen, stickerboek, startRonde, startUitdaging, stopRonde, plaatsTegel, plaatsTegelIn, haalTegelTerug, drukOk, volgendWoord, toestand };
   }
 
   return { maakSpel, WOORDEN_PER_RONDE, AANTAL_LEVELS };

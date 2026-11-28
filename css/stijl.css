@@ -472,6 +472,27 @@ button {
 .toets.verder-toets { background: var(--blauw); box-shadow: 0 5px 0 var(--blauw-donker); color: white; }
 .sterren-totaal { font-size: 48px; font-weight: 700; }
 
+/* --- sporen: one row per spoor ------------------------------------------- */
+.sporen {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+}
+.spoor-rij {
+  display: grid;
+  grid-template-columns: 1.3fr repeat(4, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+.spoor-voorbeeld { font-size: 26px; font-weight: 700; color: var(--blauw-donker); text-align: center; white-space: nowrap; }
+.level.spoor-level { font-size: 30px; border-radius: 18px; }
+.level.spoor-level.dicht { font-size: 22px; }
+.nieuwe-levels { display: flex; gap: 16px; }
+.nieuwe-levels .level.nieuw-level { width: 90px; font-size: 32px; }
+
 /* --- stickers ---------------------------------------------------------- */
 .boek-knop {
   margin-left: auto;
