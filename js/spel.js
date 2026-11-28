@@ -82,9 +82,15 @@
       return woordenlijst.levels.find((l) => l.level === nummer);
     }
 
-    // Every woord in the woordenlijst by its spelling (spellings are unique across levels).
+    // Uitdagingen: bonus levels after some levels, with confusable klanken as afleiders.
+    const uitdagingLijst = woordenlijst.uitdagingen || [];
+
+    // Every woord in the woordenlijst by its spelling. A woord in several levels or uitdagingen
+    // is the same woord everywhere (same klanken and picture, see the woordenlijst checks).
     const alleWoorden = new Map();
-    for (const level of woordenlijst.levels) for (const woord of level.woorden) alleWoorden.set(woord.woord, woord);
+    for (const groep of woordenlijst.levels.concat(uitdagingLijst)) {
+      for (const woord of groep.woorden) alleWoorden.set(woord.woord, woord);
+    }
 
     // --- oefenwoorden: fouten that come back until right twice in a row on the first try ---
 
@@ -113,6 +119,13 @@
 
     // --- stickers: one for every finished ronde, new ones first ----------------
 
+    // The gouden sticker of an uitdaging: always the same one, so earning it again adds to its count.
+    function geefGoudenSticker(uitdaging) {
+      speler.stickers.push(uitdaging.sticker);
+      bewaar();
+      return uitdaging.sticker;
+    }
+
     function geefSticker() {
       if (stickers.length === 0) return null;
       const nieuw = stickers.filter((sticker) => !speler.stickers.includes(sticker));
@@ -123,24 +136,31 @@
       return sticker;
     }
 
-    // The chosen speler's stickerboek: every sticker in the set with how often the speler has it
-    // (0 = still to collect), followed by any saved sticker that is no longer in the set.
+    // The chosen speler's stickerboek: first the gouden stickers of the uitdagingen, then every
+    // sticker in the set, each with how often the speler has it (0 = still to collect), followed
+    // by any saved sticker that is no longer in either.
     function stickerboek() {
       if (!speler) return [];
-      const telling = (sticker) => speler.stickers.filter((s) => s === sticker).length;
-      const oud = [...new Set(speler.stickers)].filter((s) => !stickers.includes(s));
-      return stickers.concat(oud).map((sticker) => ({ sticker, aantal: telling(sticker) }));
+      const gouden = uitdagingLijst.map((u) => u.sticker);
+      const oud = [...new Set(speler.stickers)].filter((s) => !stickers.includes(s) && !gouden.includes(s));
+      return gouden.concat(stickers, oud).map((sticker) => ({
+        sticker,
+        aantal: speler.stickers.filter((s) => s === sticker).length,
+        gouden: gouden.includes(sticker),
+      }));
     }
 
     // A ronde: first the oldest oefenwoorden (any level, at most MAX_OEFENWOORDEN_PER_RONDE),
     // then new woorden from the level. Oefenwoorden no longer in the woordenlijst are skipped.
-    function kiesRondeWoorden(level) {
+    // An uitdaging only takes oefenwoorden with a klank from its pairs, so it stays about them.
+    function kiesRondeWoorden(bron, paren) {
+      const pastBij = (woord) => !paren || paren.flat().some((k) => woord.klanken.includes(k));
       const oefenWoorden = speler.oefenwoorden
         .map((o) => alleWoorden.get(o.spelling))
-        .filter(Boolean)
+        .filter((woord) => woord && pastBij(woord))
         .slice(0, MAX_OEFENWOORDEN_PER_RONDE);
       const alGekozen = oefenWoorden.map((w) => w.woord); // by spelling: a woord can be in several levels
-      const nieuw = schud(level.woorden.filter((w) => !alGekozen.includes(w.woord)), random);
+      const nieuw = schud(bron.woorden.filter((w) => !alGekozen.includes(w.woord)), random);
       return oefenWoorden.concat(nieuw).slice(0, WOORDEN_PER_RONDE);
     }
 
@@ -158,6 +178,30 @@
         lijst.push({ nummer, open, speelbaar: open && heeftWoorden(nummer), bereikt: open && nummer === speler.hoogsteLevel });
       }
       return lijst;
+    }
+
+    function zoekUitdaging(nummer) {
+      return uitdagingLijst.find((u) => u.uitdaging === nummer);
+    }
+
+    // An uitdaging opens once the level before it is passed. It never blocks the next level.
+    function uitdagingOpen(uitdaging) {
+      return Boolean(speler) && speler.hoogsteLevel > uitdaging.naLevel;
+    }
+
+    // All uitdagingen for the chosen speler: which are open and which have earned their gouden sticker.
+    function uitdagingen() {
+      return uitdagingLijst.map((u) => {
+        const open = uitdagingOpen(u);
+        return {
+          nummer: u.uitdaging,
+          naLevel: u.naLevel,
+          sticker: u.sticker,
+          open,
+          speelbaar: open && u.woorden.length > 0,
+          gehaald: Boolean(speler) && speler.stickers.includes(u.sticker),
+        };
+      });
     }
 
     // At the end of a ronde: with at most 1 fout among the first attempts, the next level opens.
@@ -192,9 +236,22 @@
     // Afleiders: klanken from the ronde's level that don't occur in the woord, as many as the
     // level asks for (fewer only if the level has too few other klanken). An oefenwoord from an
     // easier level gets the afleiders of the ronde it is played in.
+    // In an uitdaging they are the confusable partners of the woord's klanken instead.
     function kiesAfleiders(woord) {
-      const kandidaten = ronde.levelKlanken.filter((k) => !woord.klanken.includes(k));
+      if (ronde.paren) return kiesPartners(woord);
+      const kandidaten = ronde.bronKlanken.filter((k) => !woord.klanken.includes(k));
       return schud(kandidaten, random).slice(0, ronde.aantalAfleiders);
+    }
+
+    // The partners of the woord's klanken (`d` and `p` for `b`) that aren't in the woord, then,
+    // if there are too few, other klanken from the uitdaging's pairs.
+    function kiesPartners(woord) {
+      const nietInWoord = (k) => !woord.klanken.includes(k);
+      const partners = [...new Set(ronde.paren
+        .filter((paar) => paar.some((k) => woord.klanken.includes(k)))
+        .flat())].filter(nietInWoord);
+      const anderen = [...new Set(ronde.paren.flat())].filter((k) => nietInWoord(k) && !partners.includes(k));
+      return schud(partners, random).concat(schud(anderen, random)).slice(0, ronde.aantalAfleiders);
     }
 
     // Deal the tegels for the current woord: its klanken plus the afleiders, shuffled so the
@@ -238,16 +295,31 @@
       if (!speler) throw new Error('Kies eerst een speler');
       if (levelNummer > speler.hoogsteLevel) throw new Error('Level ' + levelNummer + ' is nog op slot');
       if (!heeftWoorden(levelNummer)) throw new Error('Level ' + levelNummer + ' heeft nog geen woorden');
-      const level = zoekLevel(levelNummer);
+      begin({ level: levelNummer, uitdaging: null, paren: null }, zoekLevel(levelNummer));
+    }
+
+    function startUitdaging(nummer) {
+      if (!speler) throw new Error('Kies eerst een speler');
+      const uitdaging = zoekUitdaging(nummer);
+      if (!uitdaging || !uitdagingOpen(uitdaging) || uitdaging.woorden.length === 0) {
+        throw new Error('Uitdaging ' + nummer + ' is nog op slot');
+      }
+      begin({ level: null, uitdaging: nummer, paren: uitdaging.paren }, uitdaging);
+    }
+
+    // A ronde in a level or an uitdaging. `herkomst` says which one (the other is null);
+    // `bron` is that level or uitdaging, where the woorden and the afleider count come from.
+    function begin(herkomst, bron) {
       ronde = {
-        level: levelNummer,
-        levelKlanken: [...new Set(level.woorden.flatMap((w) => w.klanken))],
-        aantalAfleiders: level.afleiders,
-        woorden: kiesRondeWoorden(level),
+        ...herkomst,
+        bronKlanken: [...new Set(bron.woorden.flatMap((w) => w.klanken))],
+        aantalAfleiders: bron.afleiders,
+        woorden: kiesRondeWoorden(bron, herkomst.paren),
         index: 0,
         inHerhaalstapel: false,
         nieuwLevel: null,
         sticker: null,
+        gouden: false,
         herhaalstapel: [],
         fouten: [],
         tegels: [],
@@ -330,8 +402,14 @@
       }
       if (reeksOp()) {
         // The ronde is finished (herhaalstapel included): maybe a new level, always a sticker.
-        ronde.nieuwLevel = ontgrendelVolgendLevel();
-        ronde.sticker = geefSticker();
+        // An uitdaging opens no level; passing it earns its gouden sticker instead.
+        if (ronde.uitdaging) {
+          ronde.gouden = ronde.fouten.length <= MAX_FOUTEN_OM_DOOR_TE_GAAN;
+          ronde.sticker = ronde.gouden ? geefGoudenSticker(zoekUitdaging(ronde.uitdaging)) : geefSticker();
+        } else {
+          ronde.nieuwLevel = ontgrendelVolgendLevel();
+          ronde.sticker = geefSticker();
+        }
       } else {
         zetWoordKlaar();
       }
@@ -344,8 +422,10 @@
           fase: 'klaar',
           speler: spelerInfo(),
           level: ronde.level,
+          uitdaging: ronde.uitdaging,
           nieuwLevel: ronde.nieuwLevel,
           sticker: ronde.sticker,
+          gouden: ronde.gouden,
           // The game continues straight into a newly unlocked level, if it has woorden yet.
           doorNaarNieuwLevel: Boolean(ronde.nieuwLevel && heeftWoorden(ronde.nieuwLevel)),
           fouten: ronde.fouten.map((w) => w.woord),
@@ -356,6 +436,7 @@
         fase: 'woord',
         speler: spelerInfo(),
         level: ronde.level,
+        uitdaging: ronde.uitdaging,
         inHerhaalstapel: ronde.inHerhaalstapel,
         positie: ronde.index + 1,
         aantalWoorden: reeks().length,
@@ -372,7 +453,7 @@
       return speler && spelerSamenvatting(speler);
     }
 
-    return { spelers, voegSpelerToe, verwijderSpeler, kiesSpeler, levels, stickerboek, startRonde, stopRonde, plaatsTegel, plaatsTegelIn, haalTegelTerug, drukOk, volgendWoord, toestand };
+    return { spelers, voegSpelerToe, verwijderSpeler, kiesSpeler, levels, uitdagingen, stickerboek, startRonde, startUitdaging, stopRonde, plaatsTegel, plaatsTegelIn, haalTegelTerug, drukOk, volgendWoord, toestand };
   }
 
   return { maakSpel, WOORDEN_PER_RONDE, AANTAL_LEVELS };

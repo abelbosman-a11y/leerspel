@@ -23,6 +23,9 @@
   --uit: #d9d2c7;
   --stip: #e8dccb;
   --stip-klaar: #f0a63a;
+  --goud: #f5c518;
+  --goud-licht: #fff1b0;
+  --goud-donker: #c9971a;
   --blauw: #5a9be0;
   --blauw-donker: #3c78b8;
 }
@@ -356,6 +359,36 @@ button {
   outline-offset: 3px;
 }
 
+/* An uitdaging: a golden strip across the grid, right after its level. */
+.uitdaging-tegel {
+  grid-column: 1 / -1;
+  height: 72px;
+  border: none;
+  border-radius: 24px;
+  background: linear-gradient(90deg, var(--goud-licht), var(--goud), var(--goud-licht));
+  box-shadow: 0 6px 0 var(--goud-donker);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  position: relative;
+}
+.uitdaging-tegel img { height: 56px; width: 56px; }
+.uitdaging-tegel .slot { font-size: 30px; }
+.uitdaging-tegel.dicht { opacity: 0.55; }
+.uitdaging-tegel.dicht img { filter: brightness(0); opacity: 0.15; }
+.uitdaging-tegel.gehaald::after {
+  content: '⭐';
+  position: absolute;
+  top: -12px;
+  right: -8px;
+  font-size: 30px;
+}
+.uitdaging-tegel:disabled { cursor: default; }
+
+/* During an uitdaging the progress dots are golden. */
+.uitdaging .voortgang:not(.herhaal) .stip.klaar, .uitdaging .voortgang:not(.herhaal) .stip.nu { background: var(--goud-donker); }
+
 /* --- stickers ---------------------------------------------------------- */
 .boek-knop {
   margin-left: auto;
@@ -380,6 +413,12 @@ button {
 .sticker { position: relative; aspect-ratio: 1; }
 .sticker img { width: 100%; height: 100%; object-fit: contain; }
 .sticker.nog-niet img { filter: brightness(0); opacity: 0.08; }
+.sticker.goud {
+  border-radius: 18px;
+  background: radial-gradient(circle, var(--goud-licht), var(--kaart) 70%);
+  box-shadow: inset 0 0 0 4px var(--goud);
+}
+.einde .plaatje.goud { filter: drop-shadow(0 0 18px var(--goud)); }
 .sticker .aantal {
   position: absolute;
   right: -2px;

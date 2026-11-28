@@ -327,5 +327,41 @@ var WOORDENLIJST = {
         { "woord": "citroen", "klanken": ["c", "i", "t", "r", "oe", "n"], "plaatje": "citroen.png" }
       ]
     }
+  ],
+  "uitdagingen": [
+    {
+      "uitdaging": 1,
+      "naLevel": 3,
+      "beschrijving": "b, d en p: gespiegelde letters",
+      "paren": [["b", "d", "p"]],
+      "afleiders": 2,
+      "sticker": "trofee",
+      "woorden": [
+        { "woord": "bal", "klanken": ["b", "a", "l"], "plaatje": "bal.png" },
+        { "woord": "bus", "klanken": ["b", "u", "s"], "plaatje": "bus.png" },
+        { "woord": "pen", "klanken": ["p", "e", "n"], "plaatje": "pen.png" },
+        { "woord": "pet", "klanken": ["p", "e", "t"], "plaatje": "pet.png" },
+        { "woord": "bel", "klanken": ["b", "e", "l"], "plaatje": "bel.png" },
+        { "woord": "bed", "klanken": ["b", "e", "d"], "plaatje": "bed.png" },
+        { "woord": "kip", "klanken": ["k", "i", "p"], "plaatje": "kip.png" },
+        { "woord": "bot", "klanken": ["b", "o", "t"], "plaatje": "bot.png" },
+        { "woord": "bad", "klanken": ["b", "a", "d"], "plaatje": "bad.png" },
+        { "woord": "boom", "klanken": ["b", "oo", "m"], "plaatje": "boom.png" },
+        { "woord": "boot", "klanken": ["b", "oo", "t"], "plaatje": "boot.png" },
+        { "woord": "peer", "klanken": ["p", "ee", "r"], "plaatje": "peer.png" },
+        { "woord": "beer", "klanken": ["b", "ee", "r"], "plaatje": "beer.png" },
+        { "woord": "doos", "klanken": ["d", "oo", "s"], "plaatje": "doos.png" },
+        { "woord": "aap", "klanken": ["aa", "p"], "plaatje": "aap.png" },
+        { "woord": "been", "klanken": ["b", "ee", "n"], "plaatje": "been.png" },
+        { "woord": "boek", "klanken": ["b", "oe", "k"], "plaatje": "boek.png" },
+        { "woord": "deur", "klanken": ["d", "eu", "r"], "plaatje": "deur.png" },
+        { "woord": "bijl", "klanken": ["b", "ij", "l"], "plaatje": "bijl.png" },
+        { "woord": "hoed", "klanken": ["h", "oe", "d"], "plaatje": "hoed.png" },
+        { "woord": "duif", "klanken": ["d", "ui", "f"], "plaatje": "duif.png" },
+        { "woord": "bij", "klanken": ["b", "ij"], "plaatje": "bij.png" },
+        { "woord": "boer", "klanken": ["b", "oe", "r"], "plaatje": "boer.png" },
+        { "woord": "pijl", "klanken": ["p", "ij", "l"], "plaatje": "pijl.png" }
+      ]
+    }
   ]
 };

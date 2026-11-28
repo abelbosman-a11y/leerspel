@@ -228,3 +228,56 @@ def test_level_11_has_long_woorden(woord):
 @pytest.mark.parametrize("woord", woorden_van(12), ids=woord_id)
 def test_level_12_has_hard_woorden(woord):
     assert len(woord["klanken"]) >= 6
+
+
+# --- uitdagingen: bonus levels with confusable klanken as afleiders -----------------
+
+UITDAGINGEN = DATA.get("uitdagingen", [])
+UITDAGING_WOORDEN = [dict(woord, uitdaging=u) for u in UITDAGINGEN for woord in u["woorden"]]
+
+
+def uitdaging_woord_id(woord):
+    return f"u{woord['uitdaging']['uitdaging']}:{woord['woord']}"
+
+
+def test_uitdagingen_are_numbered_and_follow_a_level():
+    assert [u["uitdaging"] for u in UITDAGINGEN] == list(range(1, len(UITDAGINGEN) + 1))
+    for u in UITDAGINGEN:
+        assert u["naLevel"] in LEVELS
+
+
+@pytest.mark.parametrize("uitdaging", UITDAGINGEN, ids=lambda u: f"u{u['uitdaging']}")
+def test_uitdaging_has_enough_woorden_afleiders_and_its_own_gouden_sticker(uitdaging):
+    assert len(uitdaging["woorden"]) >= WOORDEN_PER_RONDE
+    assert not dubbele([w["woord"] for w in uitdaging["woorden"]])
+    assert uitdaging["afleiders"] >= 1
+    assert all(len(paar) >= 2 for paar in uitdaging["paren"])
+    gewone = lees_data(ROOT / "data" / "stickers.js", "[", "]")
+    assert uitdaging["sticker"] not in gewone, "a gouden sticker is not one of the normal stickers"
+    assert (ROOT / "img" / "stickers" / f"{uitdaging['sticker']}.png").is_file()
+
+
+def test_every_uitdaging_has_a_different_gouden_sticker():
+    assert not dubbele([u["sticker"] for u in UITDAGINGEN])
+
+
+@pytest.mark.parametrize("woord", UITDAGING_WOORDEN, ids=uitdaging_woord_id)
+def test_uitdaging_woord_is_well_formed(woord):
+    assert (PLAATJES / woord["plaatje"]).is_file(), f"missing picture {woord['plaatje']}"
+    assert "".join(woord["klanken"]) == woord["woord"]
+    paar_klanken = {k for paar in woord["uitdaging"]["paren"] for k in paar}
+    assert set(woord["klanken"]) & paar_klanken, "every woord has a klank from the uitdaging's pairs"
+
+
+@pytest.mark.parametrize("woord", UITDAGING_WOORDEN, ids=uitdaging_woord_id)
+def test_uitdaging_woord_only_uses_klanken_learned_by_then(woord):
+    na_level = woord["uitdaging"]["naLevel"]
+    geleerd = {k for w in ALLE_WOORDEN if w["level"] <= na_level for k in w["klanken"]}
+    assert set(woord["klanken"]) <= geleerd, f"klanken not in levels 1-{na_level}: {set(woord['klanken']) - geleerd}"
+
+
+@pytest.mark.parametrize("woord", UITDAGING_WOORDEN, ids=uitdaging_woord_id)
+def test_uitdaging_woord_matches_the_same_woord_in_a_level(woord):
+    eerder = [w for w in ALLE_WOORDEN if w["woord"] == woord["woord"]]
+    for w in eerder:
+        assert (w["klanken"], w["plaatje"]) == (woord["klanken"], woord["plaatje"])

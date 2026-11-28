@@ -69,7 +69,7 @@
   function teken() {
     pauze = false;
     scherm.replaceChildren();
-    scherm.classList.remove('goed', 'voorgedaan');
+    scherm.classList.remove('goed', 'voorgedaan', 'uitdaging');
     if (pagina === 'spelers') return tekenSpelers();
     if (pagina === 'nieuw') return tekenNieuweSpeler();
     if (pagina === 'levels') return tekenLevels();
@@ -149,6 +149,11 @@
     naar('spel');
   }
 
+  function speelUitdaging(nummer) {
+    spel.startUitdaging(nummer);
+    naar('spel');
+  }
+
   // The top of a speler's own pages: ← back, their animal and name, and maybe more buttons.
   function spelerKop(terugLabel, terugNaar, ...extra) {
     const speler = spel.toestand().speler;
@@ -165,6 +170,7 @@
   function tekenLevels() {
     const kop = spelerKop('Andere speler', 'spelers', knop('boek-knop', '📖', 'Stickerboek', () => naar('stickerboek')));
     const raster = maak('div', 'levels');
+    const uitdagingen = spel.uitdagingen();
     for (const level of spel.levels()) {
       const klassen = ['level'];
       if (!level.open) klassen.push('dicht');
@@ -174,8 +180,22 @@
         () => speelLevel(level.nummer));
       tegel.disabled = !level.speelbaar;
       raster.append(tegel);
+      // An uitdaging is a golden strip right after its level: a full row of the grid.
+      for (const u of uitdagingen.filter((u) => u.naLevel === level.nummer)) raster.append(uitdagingTegel(u));
     }
     scherm.append(kop, raster);
+  }
+
+  // Shows the uitdaging's gouden sticker: dark while it is locked, with a ⭐ once earned.
+  function uitdagingTegel(u) {
+    const klassen = ['uitdaging-tegel'];
+    if (!u.open) klassen.push('dicht');
+    if (u.gehaald) klassen.push('gehaald');
+    const tegel = knop(klassen.join(' '), '', 'Uitdaging ' + u.nummer, () => speelUitdaging(u.nummer));
+    tegel.append(maak('img', '', { src: stickerPlaatje(u.sticker), alt: '', draggable: false }));
+    if (!u.open) tegel.append(maak('span', 'slot', { textContent: '🔒' }));
+    tegel.disabled = !u.speelbaar;
+    return tegel;
   }
 
   // --- stickerboek: collected stickers in colour, the rest still to collect ---
@@ -183,8 +203,8 @@
   function tekenStickerboek() {
     const kop = spelerKop('Terug', 'levels');
     const boek = maak('div', 'stickerboek');
-    for (const { sticker, aantal } of spel.stickerboek()) {
-      const vak = maak('div', aantal ? 'sticker' : 'sticker nog-niet');
+    for (const { sticker, aantal, gouden } of spel.stickerboek()) {
+      const vak = maak('div', ['sticker', aantal ? '' : 'nog-niet', gouden ? 'goud' : ''].join(' ').trim());
       vak.append(maak('img', '', { src: stickerPlaatje(sticker), alt: '', draggable: false }));
       if (aantal > 1) vak.append(maak('span', 'aantal', { textContent: '×' + aantal }));
       boek.append(vak);
@@ -274,6 +294,7 @@
     );
     scherm.append(boven, plaatje, vakjes, tegels, t.voorgedaan ? verderKnop() : okKnop(t));
     if (t.voorgedaan) scherm.classList.add('voorgedaan');
+    if (t.uitdaging) scherm.classList.add('uitdaging');
   }
 
   // --- dragging: tap stays the main way, but a tegel can also be dragged to a chosen vakje ---
@@ -406,10 +427,11 @@
   }
 
   // End of a ronde. With a newly unlocked level, ▶ goes straight into it; otherwise ↻ plays again.
+  // A gouden sticker from an uitdaging gets a golden glow.
   function tekenEinde(t) {
     const einde = maak('div', 'einde');
     const beloning = t.sticker
-      ? maak('img', 'plaatje nieuwe-sticker', { src: stickerPlaatje(t.sticker), alt: '', draggable: false })
+      ? maak('img', t.gouden ? 'plaatje nieuwe-sticker goud' : 'plaatje nieuwe-sticker', { src: stickerPlaatje(t.sticker), alt: '', draggable: false })
       : maak('img', 'plaatje', { src: 'img/beloning/feest.png', alt: '', draggable: false });
     einde.append(beloning);
     if (t.nieuwLevel) einde.append(maak('div', 'level nieuw-level', { textContent: String(t.nieuwLevel) }));
@@ -418,7 +440,7 @@
       knop('thuis', '🏠', 'Naar de levels', () => naar('levels')),
       t.doorNaarNieuwLevel
         ? knop('opnieuw', '▶', 'Volgend level', () => speelLevel(t.nieuwLevel))
-        : knop('opnieuw', '↻', 'Nog een keer', () => speelLevel(t.level)),
+        : knop('opnieuw', '↻', 'Nog een keer', () => (t.uitdaging ? speelUitdaging(t.uitdaging) : speelLevel(t.level))),
     );
     einde.append(knoppen);
     scherm.append(einde);

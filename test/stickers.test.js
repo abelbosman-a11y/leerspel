@@ -87,5 +87,5 @@ test('the stickerboek lists every sticker with how often the speler has it', () 
 test('a new speler sees every sticker in the stickerboek still to collect', () => {
   const spel = startSpel();
   kiesNieuweSpeler(spel);
-  assert.deepEqual(spel.stickerboek(), STICKERS.map((sticker) => ({ sticker, aantal: 0 })));
+  assert.deepEqual(spel.stickerboek(), STICKERS.map((sticker) => ({ sticker, aantal: 0, gouden: false })));
 });
