@@ -687,6 +687,7 @@ button {
   text-align: left;
   width: 100%;
 }
+.verhaaltje.lang { font-size: min(28px, 6.4vw); }
 .lees-woord {
   font: inherit;
   color: var(--tekst);

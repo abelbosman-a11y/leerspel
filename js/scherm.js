@@ -16,6 +16,7 @@
   const SLEEP_DREMPEL = 8; // px a finger must move before a press becomes a drag
   const PAUZE_NA_GOED = 1400; // ms the happy animation shows before the next woord
   const PAUZE_NA_MIS = 900; // ms wrong tegels stay marked before they go back
+  const LANG_VERHAALTJE = 5; // this many sentences or more: smaller letters, so most sentences fit on one line
   const MAX_KLANKEN_GROOT = 5; // more vakjes or tegels than this in a row: smaller tiles (long woorden, see the woordenlijst checks)
 
   // Online, a service worker keeps a copy of the game so it also opens without internet
@@ -825,7 +826,7 @@
     );
 
     // Every sentence on its own line, as in her reading books.
-    const verhaal = maak('div', 'verhaaltje');
+    const verhaal = maak('div', t.zinnen.length >= LANG_VERHAALTJE ? 'verhaaltje lang' : 'verhaaltje');
     t.zinnen.forEach((zin, z) => {
       const regel = maak('div', 'zin');
       zin.forEach((woord, w) => regel.append(leesWoord(woord, z, w, t.beantwoord), ' '));
