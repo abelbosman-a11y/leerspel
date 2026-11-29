@@ -6,9 +6,16 @@ See `SPEC.md` (user stories 91–97, 100; Fourth version → Leesspel module, Sp
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Spel choice grid with the leesspel tile; 🏠 and ← work as in the other spellen
-- [ ] Tap to mark, ✓ to check; found, try again, missed after two tries
-- [ ] Fouten come back once at the end of the ronde
-- [ ] Leesspel module tested through its public interface with a small test set
+- [x] Spel choice grid with the leesspel tile; 🏠 and ← work as in the other spellen
+- [x] Tap to mark, ✓ to check; found, try again, missed after two tries
+- [x] Fouten come back once at the end of the ronde
+- [x] Leesspel module tested through its public interface with a small test set
+
+## Comments
+
+- The leesspel module (`js/leesspel.js`) holds the rules; the screen shows every sentence on its own line, words as buttons; a found foutje turns green into the right word, a missed one is crossed out with the right word above it.
+- Played through in Chrome at phone size (390 px) with screenshots: marking, a wiggle on a right word, the second miss, finding, the end screen.
+- After review: four level-1 verhaaltjes replaced whose foutje could be read another way or whose sentence did not predict the right word strongly; every foutje now also carries the klanken of both words, for ticket 33's checks. The spel choice grid scrolls. ADR 0002 updated: the third spel came without moving the record out of the spel module.
+- The sticker code is now in both the rekenspel and the leesspel module (small, and they may still differ); worth sharing if a fourth spel gets stickers.

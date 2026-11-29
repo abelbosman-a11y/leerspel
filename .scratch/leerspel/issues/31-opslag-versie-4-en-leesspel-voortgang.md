@@ -6,9 +6,13 @@ See `SPEC.md` (user story 104; Fourth version → Opslag version 4) and `docs/ad
 
 **Blocked by:** 30
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Version-3 records migrate to version 4 without losing anything, also the gezin's record when read
-- [ ] The leesspel merges like the rekenspel; starting it over wins
-- [ ] An older device that meets a version-4 record stops sharing without losing anything
-- [ ] Long press on the leesspel tile starts it over (parent confirmation)
+- [x] Version-3 records migrate to version 4 without losing anything, also the gezin's record when read
+- [x] The leesspel merges like the rekenspel; starting it over wins
+- [x] An older device that meets a version-4 record stops sharing without losing anything
+- [x] Long press on the leesspel tile starts it over (parent confirmation)
+
+## Comments
+
+- Version 4 adds `leesspel` and `opnieuwBegonnen.leesspel`; `naarHuidigeVersie` (js/spel.js) brings a version-3 gezin record up to date inside `voegSamen`, and a version newer than the game knows is refused, so an older device stops sharing without changing anything.

@@ -1,0 +1,212 @@
+// Leesspel: all rules of the leesspel (finding the foutje in a verhaaltje). No screen or browser code.
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.Leerspel = Object.assign(root.Leerspel || {}, api);
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const VERHAALTJES_PER_RONDE = 5;
+  const POGINGEN = 2; // tries per verhaaltje before the foutje is shown
+  const MAX_FOUTEN_OM_DOOR_TE_GAAN = 1;
+  const LEESTEKENS = /[.,!?:;]+$/;
+
+  function schud(lijst, random) {
+    const uit = lijst.slice();
+    for (let i = uit.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [uit[i], uit[j]] = [uit[j], uit[i]];
+    }
+    return uit;
+  }
+
+  const woordenVan = (zin) => zin.split(' ');
+
+  // The right word with the punctuation of the foutje it replaces (`kas.` becomes `kat.`).
+  function goedMetLeesteken(verhaaltje) {
+    const { zin, woord, goed } = verhaaltje.foutje;
+    const fout = woordenVan(verhaaltje.zinnen[zin])[woord];
+    return goed + (fout.match(LEESTEKENS) || [''])[0];
+  }
+
+  // (A verhaaltje without a foutje has none to find: that is for "alles klopt", ticket 34.)
+  const isFoutje = (verhaaltje, zin, woord) => Boolean(verhaaltje.foutje)
+    && verhaaltje.foutje.zin === zin && verhaaltje.foutje.woord === woord;
+
+  // `verhaaltjes`: the verhaaltjes data (per level its verhaaltjes; a verhaaltje is its sentences
+  // and its foutje: sentence and word number, from 0, the right word without punctuation, and the
+  // klanken of both words for the data checks).
+  // `voortgang`: the chosen speler's leesspel progress from the spel module (docs/adr/0002):
+  // `lees()` gives it (null without a speler) and `bewaar()` saves it.
+  // Progress: { hoogsteLevel, stickers: [...] }. `stickers`: the leesspel's own sticker set.
+  function maakLeesspel({ verhaaltjes, stickers = [], random, voortgang }) {
+    let ronde = null;
+
+    const zoekLevel = (nummer) => verhaaltjes.levels.find((l) => l.level === nummer);
+
+    function hoogsteOpen() {
+      const v = voortgang.lees();
+      return Math.max((v && v.hoogsteLevel) || 0, verhaaltjes.levels[0].level);
+    }
+
+    // Every level, open or not.
+    function levels() {
+      return verhaaltjes.levels.map((l) => ({ level: l.level, open: l.level <= hoogsteOpen() }));
+    }
+
+    // --- stickers: one for every finished ronde, new ones first ---------------------
+
+    function verzameld() {
+      const v = voortgang.lees();
+      return (v && v.stickers) || [];
+    }
+
+    function geefSticker() {
+      if (stickers.length === 0) return null;
+      const nieuw = stickers.filter((s) => !verzameld().includes(s));
+      const keuze = nieuw.length > 0 ? nieuw : stickers;
+      const sticker = keuze[Math.floor(random() * keuze.length)];
+      voortgang.lees().stickers = verzameld().concat(sticker);
+      return sticker;
+    }
+
+    function stickerboek() {
+      return stickers.map((sticker) => ({ sticker, aantal: verzameld().filter((s) => s === sticker).length }));
+    }
+
+    // --- a ronde ---------------------------------------------------------------------
+
+    function reeks() {
+      return ronde.inHerhaalstapel ? ronde.herhaalstapel : ronde.verhaaltjes;
+    }
+
+    const huidig = () => reeks()[ronde.index];
+    const reeksOp = () => ronde.index >= reeks().length;
+
+    function zetVerhaaltjeKlaar() {
+      ronde.markering = null;
+      ronde.pogingen = 0;
+      ronde.beantwoord = null;
+    }
+
+    function startRonde(nummer) {
+      if (!voortgang.lees()) throw new Error('Kies eerst een speler');
+      const level = zoekLevel(nummer);
+      if (!level) throw new Error('Level ' + nummer + ' bestaat niet');
+      if (nummer > hoogsteOpen()) throw new Error('Level ' + nummer + ' is nog op slot');
+      ronde = {
+        level: nummer,
+        verhaaltjes: schud(level.verhaaltjes, random).slice(0, VERHAALTJES_PER_RONDE),
+        herhaalstapel: [],
+        fouten: [],
+        inHerhaalstapel: false,
+        index: 0,
+        gehaald: false,
+        nieuwLevel: null,
+        sticker: null,
+      };
+      zetVerhaaltjeKlaar();
+    }
+
+    function stopRonde() {
+      ronde = null;
+    }
+
+    const kanTikken = () => Boolean(ronde) && !reeksOp() && !ronde.beantwoord;
+
+    // Marks a word; tapping another word moves the mark, the same word again removes it.
+    function tikWoord(zin, woord) {
+      if (!kanTikken()) return;
+      const zinnen = huidig().zinnen;
+      if (!zinnen[zin] || woord < 0 || woord >= woordenVan(zinnen[zin]).length) return;
+      const m = ronde.markering;
+      ronde.markering = m && m.zin === zin && m.woord === woord ? null : { zin, woord };
+    }
+
+    // Checks the marked word. Right: 'goed'. A right word marked: 'nog-eens' (with where), and the
+    // mark is gone; after the second miss: 'fout', and the verhaaltje comes back once at the end.
+    function drukOk() {
+      if (!ronde || reeksOp()) return { uitkomst: 'geen-ronde' };
+      if (ronde.beantwoord) return { uitkomst: ronde.beantwoord.goed ? 'goed' : 'fout' };
+      const m = ronde.markering;
+      if (!m) return { uitkomst: 'leeg' };
+      if (isFoutje(huidig(), m.zin, m.woord)) {
+        ronde.beantwoord = { goed: true };
+        return { uitkomst: 'goed' };
+      }
+      ronde.pogingen++;
+      ronde.markering = null;
+      if (ronde.pogingen < POGINGEN) return { uitkomst: 'nog-eens', zin: m.zin, woord: m.woord };
+      if (!ronde.inHerhaalstapel) ronde.fouten.push(huidig());
+      ronde.beantwoord = { goed: false };
+      return { uitkomst: 'fout' };
+    }
+
+    // At most 1 fout passes the level and opens the next one (if there is one and it was closed).
+    function verwerkGehaald() {
+      ronde.gehaald = ronde.fouten.length <= MAX_FOUTEN_OM_DOOR_TE_GAAN;
+      const volgende = verhaaltjes.levels[verhaaltjes.levels.indexOf(zoekLevel(ronde.level)) + 1];
+      if (ronde.gehaald && volgende && volgende.level > hoogsteOpen()) {
+        voortgang.lees().hoogsteLevel = volgende.level;
+        ronde.nieuwLevel = volgende.level;
+      }
+    }
+
+    function volgendVerhaaltje() {
+      if (!ronde || reeksOp() || !ronde.beantwoord) return;
+      ronde.index++;
+      if (reeksOp() && !ronde.inHerhaalstapel && ronde.fouten.length > 0) {
+        ronde.inHerhaalstapel = true;
+        ronde.herhaalstapel = ronde.fouten.slice();
+        ronde.index = 0;
+      }
+      if (reeksOp()) {
+        verwerkGehaald();
+        ronde.sticker = geefSticker();
+        voortgang.bewaar();
+      } else {
+        zetVerhaaltjeKlaar();
+      }
+    }
+
+    // The verhaaltje as sentences of words. Once answered, the foutje says whether it was found
+    // and what the right word is (with the punctuation of the word on screen).
+    function woordenVanVerhaaltje() {
+      const v = huidig();
+      return v.zinnen.map((zin, z) => woordenVan(zin).map((tekst, w) => {
+        const m = ronde.markering;
+        const woord = { tekst, gemarkeerd: Boolean(m && m.zin === z && m.woord === w), foutje: null };
+        if (ronde.beantwoord && isFoutje(v, z, w)) woord.foutje = { gevonden: ronde.beantwoord.goed, goed: goedMetLeesteken(v) };
+        return woord;
+      }));
+    }
+
+    function toestand() {
+      if (!ronde) return { fase: 'geen-ronde' };
+      if (reeksOp()) {
+        return {
+          fase: 'klaar',
+          level: ronde.level,
+          fouten: ronde.fouten.length,
+          gehaald: ronde.gehaald,
+          nieuwLevel: ronde.nieuwLevel,
+          sticker: ronde.sticker,
+        };
+      }
+      return {
+        fase: 'verhaaltje',
+        level: ronde.level,
+        inHerhaalstapel: ronde.inHerhaalstapel,
+        positie: ronde.index + 1,
+        aantal: reeks().length,
+        zinnen: woordenVanVerhaaltje(),
+        okMogelijk: kanTikken() && ronde.markering !== null,
+        beantwoord: ronde.beantwoord && { ...ronde.beantwoord },
+      };
+    }
+
+    return { levels, stickerboek, startRonde, stopRonde, tikWoord, drukOk, volgendVerhaaltje, toestand };
+  }
+
+  return { maakLeesspel, VERHAALTJES_PER_RONDE };
+});

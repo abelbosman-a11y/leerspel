@@ -3,11 +3,12 @@
 (function () {
   'use strict';
 
-  const { maakSpel, maakRekenspel, maakLocalStorageOpslag, maakGezinsSync, maakFirestoreWolk, gezinscodeUitLink } = window.Leerspel;
+  const { maakSpel, maakRekenspel, maakLeesspel, maakLocalStorageOpslag, maakGezinsSync, maakFirestoreWolk, gezinscodeUitLink } = window.Leerspel;
   const WOORD_PLAATJES = 'img/woorden/';
   const DIER_PLAATJES = 'img/dieren/';
   const STICKER_PLAATJES = 'img/stickers/';
   const REKENSTICKER_PLAATJES = 'img/rekenstickers/';
+  const LEESSTICKER_PLAATJES = 'img/leesstickers/';
   const FEEST_PLAATJE = 'img/beloning/feest.png'; // the end of a ronde without a sticker
   const DIEREN = ['uil', 'vos', 'leeuw', 'tijger', 'panda', 'konijn', 'hond', 'poes',
     'kikker', 'pinguin', 'eenhoorn', 'koala', 'aap', 'varken', 'hamster', 'beer'];
@@ -53,10 +54,16 @@
     klok: () => performance.now(),
     voortgang: spel.rekenOpslag,
   });
+  const lees = maakLeesspel({
+    verhaaltjes: window.VERHAALTJES,
+    stickers: window.LEESSTICKERS || [],
+    random: Math.random,
+    voortgang: spel.leesOpslag,
+  });
   const scherm = document.getElementById('scherm');
 
   // Pages outside a ronde: progress from other devices may show up there straight away.
-  const RUSTIGE_PAGINAS = ['spelers', 'nieuw', 'spellen', 'levels', 'stickerboek', 'rekenstickerboek', 'sporen'];
+  const RUSTIGE_PAGINAS = ['spelers', 'nieuw', 'spellen', 'levels', 'stickerboek', 'rekenstickerboek', 'sporen', 'leeslevels'];
 
   // --- the gezin: the same spelers and progress on every linked device (js/gezin.js) ----
   // Only online: the local file plays on its own, without a ☁️.
@@ -108,6 +115,7 @@
   const plaatjeIn = (map) => (sticker) => map + sticker + '.png';
   const stickerPlaatje = plaatjeIn(STICKER_PLAATJES);
   const rekenstickerPlaatje = plaatjeIn(REKENSTICKER_PLAATJES);
+  const leesstickerPlaatje = plaatjeIn(LEESSTICKER_PLAATJES);
 
   function knop(klasse, tekst, label, bijTik) {
     const el = maak('button', klasse, { textContent: tekst, type: 'button' });
@@ -157,6 +165,8 @@
     if (pagina === 'rekenstickerboek') return tekenStickerboek(reken.stickerboek(), rekenstickerPlaatje, 'sporen');
     if (pagina === 'reken') return tekenReken();
     if (pagina === 'sporen') return tekenSporen();
+    if (pagina === 'leeslevels') return tekenLeesLevels();
+    if (pagina === 'lees') return tekenLees();
     const t = spel.toestand();
     if (t.fase === 'woord') tekenWoord(t);
     else if (t.fase === 'klaar') tekenEinde(t);
@@ -281,6 +291,7 @@
   const WAT_WEG_GAAT = {
     letterspel: 'levels, oefenwoorden en stickers',
     rekenspel: 'sporen, levels en stickers',
+    leesspel: 'levels en stickers',
   };
 
   // Starting a spel over, also after a long press: only this spel of this speler is cleared.
@@ -335,7 +346,13 @@
     rekenspel.setAttribute('aria-label', 'Rekenspel');
     rekenspel.append(maak('span', 'som', { textContent: '1+2' }));
     bijTikOfLangIndrukken(rekenspel, () => naar('sporen'), () => vraagOpnieuwBeginnen('rekenspel'));
-    lijst.append(letterspel, rekenspel);
+    // A line of text with one word underlined in red: find the foutje.
+    const leesspel = maak('button', 'spel-knop leesspel', { type: 'button' });
+    leesspel.setAttribute('aria-label', 'Leesspel');
+    leesspel.append(maak('span', 'mini-zin', { textContent: 'de ' }));
+    leesspel.lastChild.append(maak('span', 'mini-foutje', { textContent: 'kas' }));
+    bijTikOfLangIndrukken(leesspel, () => naar('leeslevels'), () => vraagOpnieuwBeginnen('leesspel'));
+    lijst.append(letterspel, rekenspel, leesspel);
     scherm.append(kop, lijst);
   }
 
@@ -765,6 +782,115 @@
       volgende
         ? knop('opnieuw', '▶', 'Volgend level', () => speelSpoor(volgende.spoor, volgende.level))
         : knop('opnieuw', '↻', 'Nog een keer', () => speelSpoor(t.spoor, t.level)),
+    );
+    einde.append(knoppen);
+    scherm.append(einde);
+  }
+
+  // --- leesspel: find the foutje in a verhaaltje ------------------------------
+
+  function speelLeesLevel(nummer) {
+    lees.startRonde(nummer);
+    naar('lees');
+  }
+
+  function tekenLeesLevels() {
+    const kop = spelerKop('Ander spel', 'spellen');
+    const raster = maak('div', 'levels');
+    for (const level of lees.levels()) {
+      const tegel = knop(level.open ? 'level' : 'level dicht', level.open ? String(level.level) : '🔒', 'Level ' + level.level,
+        () => speelLeesLevel(level.level));
+      tegel.disabled = !level.open;
+      raster.append(tegel);
+    }
+    scherm.append(kop, raster);
+  }
+
+  function tekenLees() {
+    const t = lees.toestand();
+    if (t.fase === 'verhaaltje') tekenVerhaaltje(t);
+    else if (t.fase === 'klaar') tekenLeesEinde(t);
+  }
+
+  // The verhaaltje in big letters, every word a button. A tap frames a word, ✓ checks it. Once
+  // answered, the foutje shows the right word: in its place when found, above it when missed.
+  function tekenVerhaaltje(t) {
+    const boven = maak('div', 'spel-boven');
+    boven.append(
+      knop('thuis klein', '🏠', 'Stoppen', () => {
+        lees.stopRonde();
+        naar('leeslevels');
+      }),
+      voortgangStippen(t.positie, t.aantal, t.inHerhaalstapel),
+    );
+
+    // Every sentence on its own line, as in her reading books.
+    const verhaal = maak('div', 'verhaaltje');
+    t.zinnen.forEach((zin, z) => {
+      const regel = maak('div', 'zin');
+      zin.forEach((woord, w) => regel.append(leesWoord(woord, z, w, t.beantwoord), ' '));
+      verhaal.append(regel);
+    });
+
+    let knopOnder;
+    if (t.beantwoord) {
+      knopOnder = knop('verder', '→', 'Verder', () => {
+        lees.volgendVerhaaltje();
+        teken();
+      });
+    } else {
+      knopOnder = knop('ok', '✓', 'Klaar', () => {
+        const antwoord = lees.drukOk();
+        teken();
+        if (antwoord.uitkomst === 'goed') vierEnDan(() => lees.volgendVerhaaltje());
+        else if (antwoord.uitkomst === 'nog-eens') wiebelWoord(antwoord.zin, antwoord.woord);
+      });
+      knopOnder.disabled = !t.okMogelijk;
+    }
+    scherm.append(boven, verhaal, knopOnder);
+  }
+
+  function leesWoord(woord, z, w, beantwoord) {
+    if (woord.foutje && woord.foutje.gevonden) {
+      return maak('span', 'lees-woord verbeterd', { textContent: woord.foutje.goed });
+    }
+    if (woord.foutje) {
+      // Missed: the foutje stays, with the right word above it.
+      const gemist = maak('span', 'lees-woord gemist');
+      gemist.append(maak('span', 'goed-erboven', { textContent: woord.foutje.goed }), maak('span', 'fout-woord', { textContent: woord.tekst }));
+      return gemist;
+    }
+    const el = knop(woord.gemarkeerd ? 'lees-woord gemarkeerd' : 'lees-woord', woord.tekst, null, () => {
+      lees.tikWoord(z, w);
+      teken();
+    });
+    el.dataset.plek = z + '-' + w;
+    el.disabled = Boolean(beantwoord);
+    return el;
+  }
+
+  // A right word was marked: it wiggles, and she tries once more.
+  function wiebelWoord(z, w) {
+    const el = scherm.querySelector(`[data-plek="${z}-${w}"]`);
+    if (!el) return;
+    pauze = true;
+    el.classList.add('mis');
+    scherm.querySelectorAll('button').forEach((b) => (b.disabled = true));
+    straks(PAUZE_NA_MIS, teken);
+  }
+
+  function tekenLeesEinde(t) {
+    const einde = maak('div', 'einde');
+    einde.append(t.sticker
+      ? maak('img', 'plaatje nieuwe-sticker', { src: leesstickerPlaatje(t.sticker), alt: '', draggable: false })
+      : maak('img', 'plaatje', { src: FEEST_PLAATJE, alt: '', draggable: false }));
+    if (t.nieuwLevel) einde.append(maak('div', 'level nieuw-level', { textContent: String(t.nieuwLevel) }));
+    const knoppen = maak('div', 'einde-knoppen');
+    knoppen.append(
+      knop('thuis', '🏠', 'Naar de levels', () => naar('leeslevels')),
+      t.nieuwLevel
+        ? knop('opnieuw', '▶', 'Volgend level', () => speelLeesLevel(t.nieuwLevel))
+        : knop('opnieuw', '↻', 'Nog een keer', () => speelLeesLevel(t.level)),
     );
     einde.append(knoppen);
     scherm.append(einde);

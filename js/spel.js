@@ -11,19 +11,20 @@
   const MAX_FOUTEN_OM_DOOR_TE_GAAN = 1;
   const MAX_OEFENWOORDEN_PER_RONDE = 3;
   const GOED_OP_RIJ_OM_TE_LEREN = 2; // right first time this many times in a row: no longer an oefenwoord
-  const OPSLAG_VERSIE = 3;
+  const OPSLAG_VERSIE = 4;
   const CODE_TEKENS = 'abcdefghijklmnopqrstuvwxyz0123456789';
   const ID_LENGTE = 16;
 
-  // Everything that is saved: all spelers and their progress, as one versioned record (version 3):
+  // Everything that is saved: all spelers and their progress, as one versioned record (version 4):
   // { versie, spelers, verwijderd }, where `verwijderd` keeps the ids of deleted spelers so that
   // merging with another device never brings them back (see docs/adr/0003).
-  // Per speler: { id, naam, dier, opnieuwBegonnen, letterspel, rekenspel }. `id` is a random
+  // Per speler: { id, naam, dier, opnieuwBegonnen, letterspel, rekenspel, leesspel }. `id` is a random
   // string, so two devices never make the same one; `opnieuwBegonnen` counts per spel how often
   // it was started over. Letterspel: { hoogsteLevel, oefenwoorden: [{ spelling, streak }],
   // stickers, laatsteRonde }, plus laatsteLevelGehaald once the last level is passed (missing
   // means not yet); `laatsteRonde` is when the last ronde finished (ms, 0 = never), so merging
-  // knows whose oefenwoorden are newest. The rekenspel fills in its own progress (js/rekenspel.js).
+  // knows whose oefenwoorden are newest. The rekenspel and the leesspel fill in their own progress
+  // (js/rekenspel.js, js/leesspel.js).
   function legeOpslag() {
     return { versie: OPSLAG_VERSIE, spelers: [], verwijderd: [] };
   }
@@ -32,10 +33,14 @@
   const NIEUWE_VOORTGANG = {
     letterspel: () => ({ hoogsteLevel: 1, oefenwoorden: [], stickers: [], laatsteRonde: 0 }),
     rekenspel: () => ({}),
+    leesspel: () => ({}),
   };
 
   function nieuweSpeler(id, naam, dier) {
-    return { id, naam, dier, opnieuwBegonnen: nogNooitOpnieuw(), letterspel: NIEUWE_VOORTGANG.letterspel(), rekenspel: NIEUWE_VOORTGANG.rekenspel() };
+    return {
+      id, naam, dier, opnieuwBegonnen: nogNooitOpnieuw(),
+      letterspel: NIEUWE_VOORTGANG.letterspel(), rekenspel: NIEUWE_VOORTGANG.rekenspel(), leesspel: NIEUWE_VOORTGANG.leesspel(),
+    };
   }
 
   // How often each spel was started over: 0 for every spel.
@@ -72,6 +77,17 @@
     };
   }
 
+  // Version 4 adds the leesspel: every speler starts it fresh.
+  function vanVersie3(oud) {
+    return {
+      ...oud,
+      versie: 4,
+      spelers: oud.spelers.map((s) => ({
+        ...s, opnieuwBegonnen: { ...nogNooitOpnieuw(), ...s.opnieuwBegonnen }, leesspel: NIEUWE_VOORTGANG.leesspel(),
+      })),
+    };
+  }
+
   // Older versions are migrated step by step (`gemigreerd` says so, so the caller can keep the old
   // record and save the new one). An unknown version is refused, never overwritten.
   function leesOpgeslagen(opgeslagen, maakId) {
@@ -79,6 +95,7 @@
     let record = opgeslagen;
     if (record.versie === 1) record = vanVersie1(record);
     if (record.versie === 2) record = vanVersie2(record, maakId);
+    if (record.versie === 3) record = vanVersie3(record);
     if (record.versie !== OPSLAG_VERSIE) {
       throw new Error('Onbekende opslagversie: ' + opgeslagen.versie);
     }
@@ -568,18 +585,24 @@
       return speler && spelerSamenvatting(speler);
     }
 
-    // Where the rekenspel module keeps its progress: the chosen speler's `rekenspel` part (null
-    // without a speler), saved with the one record of all spelers (see docs/adr/0002).
-    const rekenOpslag = {
-      lees: () => speler && speler.rekenspel,
+    // Where the rekenspel and leesspel modules keep their progress: the chosen speler's part for
+    // that spel (null without a speler), saved with the one record of all spelers (docs/adr/0002).
+    const spelOpslag = (spelNaam) => ({
+      lees: () => speler && speler[spelNaam],
       bewaar,
-    };
+    });
+    const rekenOpslag = spelOpslag('rekenspel');
+    const leesOpslag = spelOpslag('leesspel');
 
-    return { record, neemOver, rekenOpslag, spelers, voegSpelerToe, verwijderSpeler, startSpelOpnieuw, kiesSpeler, levels, uitdagingen, stickerboek, startRonde, startUitdaging, stopRonde, plaatsTegel, plaatsTegelIn, haalTegelTerug, drukOk, volgendWoord, toestand };
+    return { record, neemOver, rekenOpslag, leesOpslag, spelers, voegSpelerToe, verwijderSpeler, startSpelOpnieuw, kiesSpeler, levels, uitdagingen, stickerboek, startRonde, startUitdaging, stopRonde, plaatsTegel, plaatsTegelIn, haalTegelTerug, drukOk, volgendWoord, toestand };
   }
 
   // The spellen a speler has progress in, for the gezin module's merge rules.
   const SPELLEN = Object.keys(NIEUWE_VOORTGANG);
 
-  return { maakSpel, willekeurigeCode, WOORDEN_PER_RONDE, AANTAL_LEVELS, OPSLAG_VERSIE, SPELLEN };
+  // A saved record (from this device or the gezin) brought to this version. A newer version than
+  // this game knows is refused: an older device must not change it (it updates when it opens).
+  const naarHuidigeVersie = (record) => leesOpgeslagen(record, willekeurigeId).record;
+
+  return { maakSpel, naarHuidigeVersie, willekeurigeCode, WOORDEN_PER_RONDE, AANTAL_LEVELS, OPSLAG_VERSIE, SPELLEN };
 });

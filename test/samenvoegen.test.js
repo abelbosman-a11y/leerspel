@@ -5,19 +5,20 @@ const { maakSpel } = require('../js/spel.js');
 const { opslagMet, idVan, vasteRandom, testWoordenlijst } = require('./helpers.js');
 
 // Saved records (version 3) as two devices of one gezin might have them.
-function speler(id, naam, dier, { letterspel = {}, rekenspel = {}, opnieuwBegonnen = {} } = {}) {
+function speler(id, naam, dier, { letterspel = {}, rekenspel = {}, leesspel = {}, opnieuwBegonnen = {} } = {}) {
   return {
     id,
     naam,
     dier,
-    opnieuwBegonnen: { letterspel: 0, rekenspel: 0, ...opnieuwBegonnen },
+    opnieuwBegonnen: { letterspel: 0, rekenspel: 0, leesspel: 0, ...opnieuwBegonnen },
     letterspel: { hoogsteLevel: 1, oefenwoorden: [], stickers: [], laatsteRonde: 0, ...letterspel },
     rekenspel,
+    leesspel,
   };
 }
 
 function record(spelers, verwijderd = []) {
-  return { versie: 3, spelers, verwijderd };
+  return { versie: 4, spelers, verwijderd };
 }
 
 const kopie = (x) => JSON.parse(JSON.stringify(x));
@@ -74,6 +75,7 @@ function inhoud(r) {
     ...s,
     letterspel: { ...s.letterspel, stickers: tel(s.letterspel.stickers) },
     rekenspel: { ...s.rekenspel, stickers: tel(s.rekenspel.stickers || []) },
+    leesspel: { ...s.leesspel, stickers: tel(s.leesspel.stickers || []) },
   }));
   return { ...r, spelers: spelers.sort((x, y) => (x.id < y.id ? -1 : 1)), verwijderd: r.verwijderd.slice().sort() };
 }
@@ -148,6 +150,24 @@ test('a merged record is one the game opens and plays with', () => {
   assert.deepEqual(spel.spelers()[0].oefenwoorden, ['bel']);
 });
 
-test('only version-3 records are merged', () => {
+test('a version-3 record (a device not updated yet) is brought up to date; a newer one is refused', () => {
+  const oud = kopie(laptop);
+  oud.versie = 3;
+  for (const s of oud.spelers) {
+    delete s.leesspel;
+    delete s.opnieuwBegonnen.leesspel;
+  }
+  assert.deepEqual(inhoud(voegSamen(oud, telefoon)), inhoud(voegSamen(laptop, telefoon)));
+  assert.throws(() => voegSamen({ versie: 5, spelers: [], verwijderd: [] }, laptop));
   assert.throws(() => voegSamen({ versie: 2, spelers: [] }, laptop));
+});
+
+test('the leesspel merges like the rekenspel, and starting it over wins', () => {
+  const a = record([speler('a', 'Sam', 'uil', { leesspel: { hoogsteLevel: 3, stickers: ['krab'] } })]);
+  const b = record([speler('a', 'Sam', 'uil', { leesspel: { hoogsteLevel: 2, stickers: ['krab', 'krab', 'vis'] } })]);
+  const sam = vind(voegSamen(a, b), 'a');
+  assert.equal(sam.leesspel.hoogsteLevel, 3);
+  assert.deepEqual(tel(sam.leesspel.stickers), { krab: 2, vis: 1 });
+  const opnieuw = record([speler('a', 'Sam', 'uil', { opnieuwBegonnen: { leesspel: 1 } })]);
+  assert.deepEqual(vind(voegSamen(a, opnieuw), 'a').leesspel, {});
 });

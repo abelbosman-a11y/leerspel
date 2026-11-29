@@ -389,14 +389,15 @@ button {
 /* During an uitdaging the progress dots are golden. */
 .uitdaging .voortgang:not(.herhaal) .stip.klaar, .uitdaging .voortgang:not(.herhaal) .stip.nu { background: var(--goud-donker); }
 
-/* --- spel choice ---------------------------------------------------------- */
+/* --- spel choice: two tiles per row, scrolling when more spellen come ------- */
 .spellen {
   flex: 1;
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 28px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  align-content: center;
+  gap: 20px;
 }
 .spel-knop {
   height: 170px;
@@ -668,4 +669,53 @@ button {
   border-radius: 12px;
   padding: 6px 12px;
   box-shadow: 0 3px 0 var(--stip);
+}
+
+/* --- spel choice tiles in the grid ---------------------------------------- */
+.spel-knop { height: 150px; padding: 8px; flex-wrap: wrap; }
+.spel-knop.letterspel { gap: 6px; }
+.spellen .mini-tegel { width: 38px; height: 38px; font-size: 26px; border-radius: 10px; box-shadow: 0 4px 0 var(--tegel-rand); }
+.spellen .spel-knop .som { font-size: 48px; }
+.mini-zin { font-size: 34px; font-weight: 700; color: var(--tekst); }
+.mini-foutje { text-decoration: underline wavy #e8806f 3px; text-underline-offset: 6px; }
+
+/* --- leesspel: the verhaaltje, every word a tap target -------------------- */
+.verhaaltje {
+  margin: auto 0;
+  font-size: min(32px, 7.5vw);
+  line-height: 2;
+  text-align: left;
+  width: 100%;
+}
+.lees-woord {
+  font: inherit;
+  color: var(--tekst);
+  background: none;
+  border: 3px solid transparent;
+  border-radius: 12px;
+  padding: 0 4px;
+  margin: 0 -2px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.lees-woord:disabled { cursor: default; color: var(--tekst); }
+.lees-woord.gemarkeerd { border-color: var(--blauw); background: #e3f0ff; }
+.lees-woord.mis { background: #ffc9bf; border-color: #e8806f; animation: wiebel 0.45s ease-in-out; display: inline-block; }
+.lees-woord.verbeterd { background: #b6ecbf; border-color: var(--goed); animation: pop 0.5s ease-out; }
+@keyframes pop { 0% { background: #fff1b0; } 100% { background: #b6ecbf; } }
+.lees-woord.gemist { position: relative; border-color: transparent; }
+.gemist .fout-woord { text-decoration: line-through #e8806f 3px; }
+.gemist .goed-erboven {
+  position: absolute;
+  left: 50%;
+  bottom: 85%;
+  transform: translateX(-50%);
+  font-size: 0.7em;
+  line-height: 1.2;
+  white-space: nowrap;
+  background: #d6e8fb;
+  border: 2px solid var(--blauw);
+  border-radius: 10px;
+  padding: 0 6px;
+  color: var(--blauw-donker);
 }

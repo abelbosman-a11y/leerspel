@@ -10,7 +10,7 @@
 })(typeof self !== 'undefined' ? self : this, function (spel) {
   'use strict';
 
-  const { OPSLAG_VERSIE, SPELLEN, willekeurigeCode } = spel;
+  const { OPSLAG_VERSIE, SPELLEN, willekeurigeCode, naarHuidigeVersie } = spel;
 
   const kopie = (x) => JSON.parse(JSON.stringify(x));
 
@@ -64,7 +64,16 @@
     return samen;
   }
 
-  const VOEG_SPEL_SAMEN = { letterspel: voegLetterspelSamen, rekenspel: voegRekenspelSamen };
+  // The leesspel's progress (see js/leesspel.js) only grows: the highest open level, per sticker
+  // the highest count. A part neither side has yet stays missing.
+  function voegLeesspelSamen(a, b) {
+    const samen = {};
+    if (a.hoogsteLevel || b.hoogsteLevel) samen.hoogsteLevel = Math.max(a.hoogsteLevel || 0, b.hoogsteLevel || 0);
+    if (a.stickers || b.stickers) samen.stickers = voegStickersSamen(a.stickers, b.stickers);
+    return samen;
+  }
+
+  const VOEG_SPEL_SAMEN = { letterspel: voegLetterspelSamen, rekenspel: voegRekenspelSamen, leesspel: voegLeesspelSamen };
   for (const spelNaam of SPELLEN) {
     if (!VOEG_SPEL_SAMEN[spelNaam]) throw new Error('Geen regel om samen te voegen voor ' + spelNaam);
   }
@@ -84,19 +93,23 @@
     return samen;
   }
 
-  // Merges a device's saved record (version 3) into the gezin's, giving a new record; neither is
+  // Merges a device's saved record (version 3 or newer) into the gezin's, giving a new record; neither is
   // changed. Call it as voegSamen(gezin, apparaat): the gezin's spelers come first, in its order,
   // then the device's new ones. The progress is the same in either order, but the order of
   // spelers and stickers is not, so compare results by content, not as text.
   // Spelers are matched by id. With `koppelen` (the device joins the gezin for the first time), a
   // device speler that is the same child as a gezin speler without a match becomes that speler:
   // the gezin's id is kept and the device's id is added to `verwijderd`, so it never comes back.
-  function voegSamen(gezin, apparaat, { koppelen = false } = {}) {
-    for (const record of [gezin, apparaat]) {
-      if (record.versie !== OPSLAG_VERSIE) {
-        throw new Error(`Kan alleen opslagversie ${OPSLAG_VERSIE} samenvoegen, niet ${record.versie}`);
+  function voegSamen(gezinZoalsBewaard, apparaatZoalsBewaard, { koppelen = false } = {}) {
+    // Records from before the current version are brought up to date first; a newer one is
+    // refused (this device is behind, and updates the next time the game opens with internet).
+    for (const record of [gezinZoalsBewaard, apparaatZoalsBewaard]) {
+      if (!(record.versie >= 3 && record.versie <= OPSLAG_VERSIE)) {
+        throw new Error(`Kan opslagversie ${record.versie} niet samenvoegen (dit spel kent ${OPSLAG_VERSIE})`);
       }
     }
+    const gezin = naarHuidigeVersie(gezinZoalsBewaard);
+    const apparaat = naarHuidigeVersie(apparaatZoalsBewaard);
     const verwijderd = new Set(gezin.verwijderd.concat(apparaat.verwijderd));
 
     // The device's spelers not matched yet; a match is taken out of this list.

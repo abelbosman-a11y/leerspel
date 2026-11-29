@@ -8,7 +8,7 @@ The spec says the woordenlijst is "a plain data file, separate from code", and t
 
 ## Decision
 
-Every data file in `data/` contains one statement, `var NAAM = ...;`, whose value is strict JSON (double quotes, no comments, no trailing commas). The page loads it with a plain `<script>` tag. So far: `data/woordenlijst.js` (`var WOORDENLIJST = { ... };`), `data/stickers.js` (`var STICKERS = [ ... ];`), `data/sporen.js` (`var SPOREN = { ... };`) `data/rekenstickers.js` (`var REKENSTICKERS = [ ... ];`), `data/firebase.js` (`var FIREBASE = { ... };`, the Firebase project of the gezinnen) and `data/bestanden.js` (`var BESTANDEN = [ ... ];`, the files the service worker keeps for offline play; made by `tools/bestandenlijst.py` and loaded by the service worker with `importScripts`, not by the page).
+Every data file in `data/` contains one statement, `var NAAM = ...;`, whose value is strict JSON (double quotes, no comments, no trailing commas). The page loads it with a plain `<script>` tag. So far: `data/woordenlijst.js` (`var WOORDENLIJST = { ... };`), `data/stickers.js` (`var STICKERS = [ ... ];`), `data/sporen.js` (`var SPOREN = { ... };`) `data/rekenstickers.js` (`var REKENSTICKERS = [ ... ];`), `data/firebase.js` (`var FIREBASE = { ... };`, the Firebase project of the gezinnen), `data/verhaaltjes.js` (`var VERHAALTJES = { ... };`, the leesspel) and `data/bestanden.js` (`var BESTANDEN = [ ... ];`, the files the service worker keeps for offline play; made by `tools/bestandenlijst.py` and loaded by the service worker with `importScripts`, not by the page).
 
 Anything else that reads the data (the pytest checks) takes the text from the first `{` to the last `}` (or `[` to `]` for a list) and parses it as JSON.
 
