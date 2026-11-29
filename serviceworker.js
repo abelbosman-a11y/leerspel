@@ -5,7 +5,9 @@
 // Firestore, are never touched.
 importScripts('data/bestanden.js');
 
-const KOPIE = 'leerspel';
+// One copy per folder on the site: the real game and the test version keep their own.
+const KOPIE = 'leerspel:' + self.registration.scope;
+const OUDE_KOPIE = 'leerspel'; // the name before there was a test version
 const GEDULD_MS = 3000; // how long to wait for the network before using the copy
 
 const adres = (bestand) => new URL(bestand, self.registration.scope).href;
@@ -29,6 +31,7 @@ self.addEventListener('install', (event) => {
 // Files that are no longer part of the game are removed from the copy.
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
+    await caches.delete(OUDE_KOPIE);
     const kopie = await caches.open(KOPIE);
     for (const verzoek of await kopie.keys()) {
       if (!NODIG.has(verzoek.url)) await kopie.delete(verzoek);
@@ -55,7 +58,7 @@ async function beantwoord(verzoek) {
     return antwoord;
   });
   if (!bestand) return vanNetwerk;
-  const bewaard = await caches.match(bestand);
+  const bewaard = await (await caches.open(KOPIE)).match(bestand);
   if (!bewaard) return vanNetwerk;
   // The network if it answers in time, otherwise the copy.
   const teLaat = new Promise((klaar) => setTimeout(() => klaar(bewaard), GEDULD_MS));

@@ -30,14 +30,25 @@
     };
   }
 
-  const SLEUTEL = 'leerspel';
-  const reserveSleutel = (naam) => SLEUTEL + '-' + naam;
+  const STANDAARD_NAAM = 'leerspel';
+  const MAP_OP_DE_SITE = /^\/([a-z0-9-]+)\//;
 
-  // Local-storage opslag: keeps everything in this browser on this device.
+  // The name everything is saved under. Online it is the game's folder on the site: the real game
+  // (/leerspel/) and the test version (/leerspel-test/) share one site, and the browser would
+  // otherwise let them share storage. The real game's name never changes, so no progress is lost.
+  function opslagNaamVoor({ protocol, pathname }) {
+    if (!protocol.startsWith('http')) return STANDAARD_NAAM;
+    const map = MAP_OP_DE_SITE.exec(pathname);
+    return map ? map[1] : STANDAARD_NAAM;
+  }
+
+  // Local-storage opslag: keeps everything in this browser on this device, under `naam`.
   // - A record that can't be read is moved aside to a backup key, so it is never overwritten.
   // - If the browser blocks or fills local storage (strict privacy settings, private mode),
   //   the game keeps working for this session with an in-memory opslag.
-  function maakLocalStorageOpslag() {
+  function maakLocalStorageOpslag(naam = STANDAARD_NAAM) {
+    const SLEUTEL = naam;
+    const reserveSleutel = (reserve) => SLEUTEL + '-' + reserve;
     // Ask the browser to keep this site's storage even when the device runs low on space.
     // The browser may say no or not support it; the game works the same either way.
     if (typeof navigator !== 'undefined' && navigator.storage && navigator.storage.persist) {
@@ -96,5 +107,5 @@
     };
   }
 
-  return { maakGeheugenOpslag, maakLocalStorageOpslag };
+  return { maakGeheugenOpslag, maakLocalStorageOpslag, opslagNaamVoor };
 });

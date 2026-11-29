@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  const { maakSpel, maakRekenspel, maakLeesspel, maakLocalStorageOpslag, maakGezinsSync, maakFirestoreWolk, gezinscodeUitLink } = window.Leerspel;
+  const { maakSpel, maakRekenspel, maakLeesspel, maakLocalStorageOpslag, opslagNaamVoor, maakGezinsSync, maakFirestoreWolk, gezinscodeUitLink } = window.Leerspel;
   const WOORD_PLAATJES = 'img/woorden/';
   const DIER_PLAATJES = 'img/dieren/';
   const STICKER_PLAATJES = 'img/stickers/';
@@ -28,7 +28,8 @@
   // Saving on the device; with a gezin, every save is also shared shortly after (a finished ronde,
   // a new or deleted speler, a spel started over), so no screen action can forget it.
   const DELEN_NA_OPSLAAN = 1000; // ms: one share for a burst of saves
-  const lokaleOpslag = maakLocalStorageOpslag();
+  const OPSLAG_NAAM = opslagNaamVoor(location); // 'leerspel', or 'leerspel-test' for the test version
+  const lokaleOpslag = maakLocalStorageOpslag(OPSLAG_NAAM);
   let delenTimer = null;
   const opslag = {
     ...lokaleOpslag,
@@ -68,7 +69,7 @@
 
   // --- the gezin: the same spelers and progress on every linked device (js/gezin.js) ----
   // Only online: the local file plays on its own, without a ☁️.
-  const GEZIN_SLEUTEL = 'leerspel-gezin';
+  const GEZIN_SLEUTEL = OPSLAG_NAAM + '-gezin';
   const gezinsGeheugen = {
     laad() {
       try {

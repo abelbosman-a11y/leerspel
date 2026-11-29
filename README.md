@@ -9,6 +9,11 @@ See `SPEC.md` for what it does and `GLOSSARY.md` for the words we use.
 Online: **https://abelbosman-a11y.github.io/leerspel/** (GitHub Pages, updated on every push to `main`).
 After one visit it also opens without internet (a service worker keeps a copy of the game).
 
+Test version: **https://abelbosman-a11y.github.io/leerspel-test/** (repository `leerspel-test`).
+Every change goes there first; only after the parent has tried it does it go to the real game.
+It saves its progress separately (under its own name, `leerspel-test`) and is not linked to the
+gezin unless linked by hand, so trying things there never touches the real progress.
+
 Or offline: open `index.html` in a browser (double-click it). No installation or internet needed.
 
 Progress is saved in the browser, per address and per browser: the online game, the local
