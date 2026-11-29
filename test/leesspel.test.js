@@ -6,8 +6,9 @@ const { maakGeheugenOpslag } = require('../js/opslag.js');
 const { vasteRandom, testWoordenlijst } = require('./helpers.js');
 
 // A small set of verhaaltjes: one foutje each, given by its sentence and word number (from 0).
+// Its id is its first sentence: unique in this set.
 function verhaaltje(zinnen, zin, woord, goed) {
-  return { zinnen, foutje: { zin, woord, goed } };
+  return { id: zinnen[0], zinnen, foutje: { zin, woord, goed } };
 }
 const TEST_VERHAALTJES = {
   levels: [
@@ -26,11 +27,11 @@ const TEST_VERHAALTJES = {
   ],
 };
 
-function maak({ stickers = ['zeester', 'krab'] } = {}) {
+function maak({ stickers = ['zeester', 'krab'], klok = () => 0 } = {}) {
   const opslag = maakGeheugenOpslag();
   const spel = maakSpel({ woordenlijst: testWoordenlijst, opslag, random: vasteRandom(1) });
   spel.kiesSpeler(spel.voegSpelerToe('Sam', 'uil'));
-  const lees = maakLeesspel({ verhaaltjes: TEST_VERHAALTJES, stickers, random: vasteRandom(4), voortgang: spel.leesOpslag });
+  const lees = maakLeesspel({ verhaaltjes: TEST_VERHAALTJES, stickers, random: vasteRandom(4), klok, voortgang: spel.leesOpslag });
   return { lees, spel, opslag };
 }
 
@@ -219,4 +220,59 @@ test('the stickerboek counts the leesspel stickers', () => {
   const { lees } = maak();
   speelRonde(lees);
   assert.deepEqual(lees.stickerboek().map((s) => s.aantal).reduce((a, b) => a + b), 1);
+});
+
+// The first sentence of every verhaaltje in the ronde, in order (the 5 before the herhaalstapel).
+function eersteZinnen(lees) {
+  const zinnen = [];
+  lees.startRonde(1);
+  while (lees.toestand().fase === 'verhaaltje') {
+    zinnen.push(lees.toestand().zinnen[0].map((w) => w.tekst).join(' '));
+    vind(lees);
+    lees.volgendVerhaaltje();
+  }
+  return zinnen;
+}
+
+// The same speler on the same device, after closing and opening the game again.
+function weerOpenen(opslag, klok) {
+  const spel = maakSpel({ woordenlijst: testWoordenlijst, opslag, random: vasteRandom(1) });
+  spel.kiesSpeler(spel.spelers()[0].id);
+  return maakLeesspel({ verhaaltjes: TEST_VERHAALTJES, random: vasteRandom(9), klok, voortgang: spel.leesOpslag });
+}
+
+const LEVEL_1 = TEST_VERHAALTJES.levels[0].verhaaltjes.map((v) => v.zinnen[0]);
+
+test('verhaaltjes she has not read yet come first, then the ones read longest ago', () => {
+  let nu = 0;
+  const { lees } = maak({ klok: () => ++nu });
+  const level1 = TEST_VERHAALTJES.levels[0].verhaaltjes.map((v) => v.zinnen[0]);
+  const eerste = eersteZinnen(lees);
+  const tweede = eersteZinnen(lees);
+  const nooitGezien = level1.filter((z) => !eerste.includes(z));
+  assert.equal(nooitGezien.length, level1.length - VERHAALTJES_PER_RONDE);
+  assert.ok(nooitGezien.every((z) => tweede.slice(0, nooitGezien.length).includes(z)), 'the new ones first');
+  const daarna = tweede.slice(nooitGezien.length);
+  assert.deepEqual(daarna, eerste.slice(0, daarna.length), 'then the ones read longest ago, oldest first');
+});
+
+test('what she has read is remembered after opening the game again', () => {
+  let nu = 0;
+  const klok = () => ++nu;
+  const { lees, opslag } = maak({ klok });
+  const eerste = eersteZinnen(lees);
+  const ongelezen = LEVEL_1.find((z) => !eerste.includes(z));
+  assert.equal(eersteZinnen(weerOpenen(opslag, klok))[0], ongelezen);
+});
+
+test('a verhaaltje read in a ronde that was stopped halfway also counts as read', () => {
+  let nu = 0;
+  const klok = () => ++nu;
+  const { lees, opslag } = maak({ klok });
+  lees.startRonde(1);
+  const gelezen = lees.toestand().zinnen[0].map((w) => w.tekst).join(' ');
+  vind(lees);
+  lees.stopRonde();
+  const volgende = eersteZinnen(weerOpenen(opslag, klok));
+  assert.ok(!volgende.slice(0, LEVEL_1.length - 1).includes(gelezen), 'it comes last');
 });

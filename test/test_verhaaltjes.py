@@ -57,6 +57,13 @@ def test_no_verhaaltje_twice():
     assert len(teksten) == len(set(teksten))
 
 
+def test_every_verhaaltje_has_its_own_id():
+    # The leesspel remembers by id which verhaaltjes she has read (new ones come first).
+    ids = [v["id"] for _, v in ALLE]
+    assert all(isinstance(i, str) and i for i in ids)
+    assert len(ids) == len(set(ids))
+
+
 @pytest.mark.parametrize("item", ALLE, ids=naam)
 def test_the_sentences_fit_the_level(item):
     nummer, v = item

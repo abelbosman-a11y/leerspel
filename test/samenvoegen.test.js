@@ -163,11 +163,12 @@ test('a version-3 record (a device not updated yet) is brought up to date; a new
 });
 
 test('the leesspel merges like the rekenspel, and starting it over wins', () => {
-  const a = record([speler('a', 'Sam', 'uil', { leesspel: { hoogsteLevel: 3, stickers: ['krab'] } })]);
-  const b = record([speler('a', 'Sam', 'uil', { leesspel: { hoogsteLevel: 2, stickers: ['krab', 'krab', 'vis'] } })]);
+  const a = record([speler('a', 'Sam', 'uil', { leesspel: { hoogsteLevel: 3, stickers: ['krab'], gezien: { v1: 10, v2: 50 } } })]);
+  const b = record([speler('a', 'Sam', 'uil', { leesspel: { hoogsteLevel: 2, stickers: ['krab', 'krab', 'vis'], gezien: { v2: 30, v3: 40 } } })]);
   const sam = vind(voegSamen(a, b), 'a');
   assert.equal(sam.leesspel.hoogsteLevel, 3);
   assert.deepEqual(tel(sam.leesspel.stickers), { krab: 2, vis: 1 });
+  assert.deepEqual(sam.leesspel.gezien, { v1: 10, v2: 50, v3: 40 }, 'what she read on either device, the latest time');
   const opnieuw = record([speler('a', 'Sam', 'uil', { opnieuwBegonnen: { leesspel: 1 } })]);
   assert.deepEqual(vind(voegSamen(a, opnieuw), 'a').leesspel, {});
 });

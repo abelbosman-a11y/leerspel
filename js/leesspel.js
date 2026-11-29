@@ -38,8 +38,9 @@
   // klanken of both words for the data checks).
   // `voortgang`: the chosen speler's leesspel progress from the spel module (docs/adr/0002):
   // `lees()` gives it (null without a speler) and `bewaar()` saves it.
-  // Progress: { hoogsteLevel, stickers: [...] }. `stickers`: the leesspel's own sticker set.
-  function maakLeesspel({ verhaaltjes, stickers = [], random, voortgang }) {
+  // Progress: { hoogsteLevel, stickers: [...], gezien: { <verhaaltje id>: when last read (ms) } }.
+  // `stickers`: the leesspel's own sticker set. `klok`: the time in ms, injected for tests.
+  function maakLeesspel({ verhaaltjes, stickers = [], random, voortgang, klok = () => Date.now() }) {
     let ronde = null;
 
     const zoekLevel = (nummer) => verhaaltjes.levels.find((l) => l.level === nummer);
@@ -74,6 +75,30 @@
       return stickers.map((sticker) => ({ sticker, aantal: verzameld().filter((s) => s === sticker).length }));
     }
 
+    // --- which verhaaltjes: the ones she hasn't read first ------------------------------
+    // A verhaaltje she remembers is one she doesn't read any more (she knows where the foutje
+    // is), so new ones come first; once all are read, the ones read longest ago come back.
+
+    // When she last read each verhaaltje (ms, by id); empty for a speler who never played.
+    function leesMomenten() {
+      const v = voortgang.lees();
+      return (v && v.gezien) || {};
+    }
+
+    function markeerGelezen(verhaaltje) {
+      const v = voortgang.lees();
+      v.gezien = { ...v.gezien, [verhaaltje.id]: klok() };
+    }
+
+    function kiesVerhaaltjes(level) {
+      const momenten = leesMomenten();
+      const nieuw = level.verhaaltjes.filter((v) => !(v.id in momenten));
+      const gelezen = level.verhaaltjes.filter((v) => v.id in momenten);
+      // Shuffled first, so verhaaltjes with the same moment don't always come in the same order.
+      const oudsteEerst = schud(gelezen, random).sort((a, b) => momenten[a.id] - momenten[b.id]);
+      return schud(nieuw, random).concat(oudsteEerst).slice(0, VERHAALTJES_PER_RONDE);
+    }
+
     // --- a ronde ---------------------------------------------------------------------
 
     function reeks() {
@@ -96,7 +121,7 @@
       if (nummer > hoogsteOpen()) throw new Error('Level ' + nummer + ' is nog op slot');
       ronde = {
         level: nummer,
-        verhaaltjes: schud(level.verhaaltjes, random).slice(0, VERHAALTJES_PER_RONDE),
+        verhaaltjes: kiesVerhaaltjes(level),
         herhaalstapel: [],
         fouten: [],
         inHerhaalstapel: false,
@@ -108,7 +133,9 @@
       zetVerhaaltjeKlaar();
     }
 
+    // What she read before stopping still counts as read, so it is saved now.
     function stopRonde() {
+      if (ronde && voortgang.lees()) voortgang.bewaar();
       ronde = null;
     }
 
@@ -123,6 +150,11 @@
       ronde.markering = m && m.zin === zin && m.woord === woord ? null : { zin, woord };
     }
 
+    function beantwoord(goed) {
+      ronde.beantwoord = { goed };
+      markeerGelezen(huidig());
+    }
+
     // Checks the marked word. Right: 'goed'. A right word marked: 'nog-eens' (with where), and the
     // mark is gone; after the second miss: 'fout', and the verhaaltje comes back once at the end.
     function drukOk() {
@@ -131,14 +163,14 @@
       const m = ronde.markering;
       if (!m) return { uitkomst: 'leeg' };
       if (isFoutje(huidig(), m.zin, m.woord)) {
-        ronde.beantwoord = { goed: true };
+        beantwoord(true);
         return { uitkomst: 'goed' };
       }
       ronde.pogingen++;
       ronde.markering = null;
       if (ronde.pogingen < POGINGEN) return { uitkomst: 'nog-eens', zin: m.zin, woord: m.woord };
       if (!ronde.inHerhaalstapel) ronde.fouten.push(huidig());
-      ronde.beantwoord = { goed: false };
+      beantwoord(false);
       return { uitkomst: 'fout' };
     }
 

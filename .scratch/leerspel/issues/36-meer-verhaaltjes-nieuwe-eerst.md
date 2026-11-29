@@ -6,8 +6,14 @@ See `SPEC.md` (Fourth version → Verhaaltjes data, Rondes) and ticket 33.
 
 **Blocked by:** 33
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] About 60 verhaaltjes per level, passing the checks of ticket 33, each level reviewed
-- [ ] New verhaaltjes first, then the ones seen longest ago; tested through the leesspel's interface
-- [ ] What she has seen is saved and merged with the gezin
+- [x] About 60 verhaaltjes per level, passing the checks of ticket 33, each level reviewed
+- [x] New verhaaltjes first, then the ones seen longest ago; tested through the leesspel's interface
+- [x] What she has seen is saved and merged with the gezin
+
+## Comments
+
+- 360 verhaaltjes, 60 per level. Three reviewers read the 270 new ones (two levels each); about 40 were replaced or changed (second sensible readings, e/i swaps in levels 1-2, words not for a child such as "kreng" and "bier", non-standard spelling such as "douw").
+- No foutwoord is used more than 3 times. s/z pairs are almost impossible without sounding the same, so levels 5-6 are mostly b/d and p/b; about a third of level 5's new ones are b/d.
+- Each verhaaltje's id is a hash of its text. What she has read is saved per speler (also when a ronde is stopped halfway) and merged with the gezin (latest time per id).

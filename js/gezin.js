@@ -65,11 +65,16 @@
   }
 
   // The leesspel's progress (see js/leesspel.js) only grows: the highest open level, per sticker
-  // the highest count. A part neither side has yet stays missing.
+  // the highest count, and per verhaaltje the latest time it was read. A part neither side has
+  // yet stays missing.
   function voegLeesspelSamen(a, b) {
     const samen = {};
     if (a.hoogsteLevel || b.hoogsteLevel) samen.hoogsteLevel = Math.max(a.hoogsteLevel || 0, b.hoogsteLevel || 0);
     if (a.stickers || b.stickers) samen.stickers = voegStickersSamen(a.stickers, b.stickers);
+    if (a.gezien || b.gezien) {
+      samen.gezien = { ...a.gezien };
+      for (const [id, wanneer] of Object.entries(b.gezien || {})) samen.gezien[id] = Math.max(samen.gezien[id] || 0, wanneer);
+    }
     return samen;
   }
 
