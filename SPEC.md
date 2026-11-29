@@ -168,6 +168,20 @@ The speler reads well, but reads too fast: after a few words she predicts the re
 103. As a parent, I want an overview of all verhaaltjes that I can read through, so that I can check they are good and fun before she plays them.
 104. As a parent, I want the leesspel's progress shared with the gezin like the other spellen.
 
+### Schrijfspel (fifth version)
+
+The letterspel gives two hints: the number of vakjes (how long the woord is) and a few tegels (which klanken are in it). In the end she must spell a woord without them. The schrijfspel takes the hints away step by step.
+
+105. As a speler, I want a fourth spel, the schrijfspel, whose tile shows a half-written woord (`ma_`), so that I can practise writing woorden myself.
+106. As a speler, I want to spell the woord for a picture on a klankenkaart with all klanken, like the one in my class (aa next to a), with the vakjes showing how long the woord is.
+107. As a speler, later I want the same without vakjes: the woord grows as I tap, and I press ✓ when I think it is complete.
+108. As a speler, later still I want to type the woord with single letters on a big ABC keyboard (in alphabet order, without q, x and y), as when writing on paper.
+109. As a speler, as an advanced step I want woorden I can't spell by ear (ei/ij, au/ou, g/ch, a -d that sounds like t), so that I learn how they are written.
+110. As a speler, I want the sporen as rows of 4 levels, from easy to hard woorden, opening like the rekenspel's.
+111. As a speler, I want wrong letters marked and one more try, then the right woord, and my fouten once more at the end of the ronde, like in the letterspel.
+112. As a speler, I want a sticker after every ronde from the schrijfspel's own set (eten en snoep), in its own stickerboek, and no clock.
+113. As a parent, I want the schrijfspel's progress saved and shared with the gezin like the other spellen.
+
 ## Implementation Decisions
 
 - **Platform and language**: A static website in plain HTML, CSS and JavaScript. There is no framework and no build step, so the game runs by opening the page in a browser (also from the local file system) and can later be put on GitHub Pages unchanged. Python was considered but doesn't fit: Python in the browser (Pyodide) is too heavy for a phone, and a Python server rules out free static hosting.
@@ -258,6 +272,26 @@ The speler reads well, but reads too fast: after a few words she predicts the re
 - **Opslag version 4**: each speler gets a `leesspel` part (highest level, stickers, and when each verhaaltje was last read) and an "opnieuw begonnen" count for it. A version-3 record is migrated on load; the gezin's record is migrated when read. A device still on the older version can't merge a version-4 record and stops sharing until it opens with internet and picks up the new version (no progress is lost). The leesspel gets a merge rule like the rekenspel's (highest level, highest sticker count, and per verhaaltje the latest time it was read).
 - **Order of building**: the walking skeleton with a few level-1 verhaaltjes first, then levels, then "alles klopt", while the verhaaltjes data and its checks grow alongside.
 
+### Fifth version: schrijfspel
+
+- **Schrijfspel module**: a rules module like the rekenspel's, with no DOM code; its progress store comes from the spel module (the chosen speler's `schrijfspel` part, ADR 0002). It uses the letterspel's woordenlijst and pictures. Roughly: an overview of sporen and levels; start a ronde on a spoor and level; tap a klank or letter; remove the last one; press ✓ (right, try again with the wrong places, or missed with the right woord); next woord; stop; state to render.
+- **Sporen** (4 levels each; passing level 1 opens level 2 and level 1 of the next spoor, levels 2 and 3 open the next level, as in the rekenspel):
+
+  | Spoor | Input | Vakjes | Woorden |
+  |---|---|---|---|
+  | 1 | klankenkaart | yes | ordinary |
+  | 2 | klankenkaart | no | ordinary |
+  | 3 | ABC keyboard | no | ordinary |
+  | 4 | ABC keyboard | no | tricky (lastig) |
+
+  Levels 1-4 of sporen 1-3 take the woorden of letterspel levels 1-3, 4-6, 7-9 and 10-12. Spoor 4 has fewer: level 1 = letterspel 1-3, level 2 = 4-6, level 3 = 7-12, level 4 = all.
+- **Tricky woorden**: a woord with ei, ij, au, ou, g or ch, or ending in d (it sounds like t): heard, they can be spelled two ways. They only come in spoor 4. Found from the woordenlijst's klanken, not listed by hand.
+- **Klankenkaart**: a fixed grid of every klank, vowels first (a e i o u, aa ee oo uu, ie oe eu ui, ei ij au ou), then the consonants with ch, ng, nk and sch, and ←. A tapped klank fills the next vakje.
+- **ABC keyboard**: the letters a-z in alphabet order without q, x and y, 6 per row, and ←.
+- **Checking**: the typed woord is right when its letters are the woord's letters (m + a + a + n spells maan as well as m + aa + n). Without vakjes she can type up to a few more than the woord has. Wrong: the places that don't match are marked, one more try; after the second miss the right woord is shown and it is a fout. Fouten come back once at the end. At most 1 fout passes. 8 woorden per ronde, no woord twice.
+- **Stickers**: about 30, eten en snoep, never a picture used elsewhere in the game.
+- **Opslag version 5**: each speler gets a `schrijfspel` part (highest open level per spoor, stickers) and an "opnieuw begonnen" count; a version-4 record is migrated on load and in the gezin; the merge rule is the rekenspel's.
+
 ## Testing Decisions
 
 - **What a good test is**: tests use the spel module's public interface the way a speler would. They start a ronde, place and remove tegels, press ✓ and finish rondes. Then they assert on outcomes the speler would notice: was the woord right, which vakjes were marked wrong, what's on the herhaalstapel, which oefenwoorden open the next ronde, did a level unlock, was a sticker earned. Tests don't reach into internal data structures or private helpers, so the inside can be refactored freely.
@@ -268,6 +302,7 @@ The speler reads well, but reads too fast: after a few words she predicts the re
 - **Second version seams**: the spel module (uitdagingen, migration), and the new rekenspel module with an injected fake clock. Key scenarios: twin afleiders; an uitdaging opens only after its level is passed and never blocks the ladder; gouden sticker at ≤1 fout, normal otherwise; a version-1 record migrates without losing anything; stars by time per level; wrong answers give 0 stars and return once after the 8; 20 of 24 passes; level 1 opens two levels; no answer below 0; reset clears only one spel. pytest checks the uitdagingen data (every woord has a pair klank, pictures exist) and the sporen data (well-formed, limits decreasing).
 - **Third version seams**: a new gezin module with the merge rules as a pure function, and sync with an injected fake Firestore (so no network in tests). Key scenarios: merging never lowers a level; stickers take the highest count; started-over beats more progress; a deleted speler stays deleted; first link matches by name and dier; a version-2 record migrates to version 3; a write that loses the race starts again; offline sync keeps playing from the device's record.
 - **Fourth version seams**: the new leesspel module, through its public interface, with fixed randomness and a small test set of verhaaltjes. Key scenarios: tapping marks one word and moves the mark; ✓ needs a mark; found, try again, missed after two tries; "alles klopt" right and wrong; fouten return once; at most 1 fout opens the next level; a sticker every ronde; version-3 records migrate to version 4; the leesspel merges like the rekenspel; unread verhaaltjes come first, then the ones read longest ago, also after reopening and after a stopped ronde; merging keeps the latest time per verhaaltje. Pytest checks the verhaaltjes data as described above, and that every verhaaltje has its own id.
+- **Fifth version seams**: the schrijfspel module through its public interface with fixed randomness and a small test woordenlijst. Key scenarios: woorden per spoor and level (tricky ones only in spoor 4); klankenkaart input with vakjes stops at the vakjes; without vakjes it stops a few past the woord; ← removes the last; right by letters (aa = a + a); wrong places marked, one more try, then the woord; fouten once more; passing opens levels like the rekenspel; a sticker every ronde; version-4 records migrate; the schrijfspel merges. Pytest checks the stickers (no reused pictures).
 - **Offline list**: pytest checks that the list of files the service worker keeps (`data/bestanden.js`) names exactly the game's files, including everything `index.html` loads.
 - **Not automatically tested**: the screen code (layout, animations, tap and drag handling). It's checked by hand in a phone-sized and a laptop browser window.
 - **Prior art**: none. This is a new project.

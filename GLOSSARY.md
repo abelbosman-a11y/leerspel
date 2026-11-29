@@ -14,6 +14,10 @@ _Avoid_: Item, question, puzzle
 One sound as taught in Veilig Leren Lezen, written with one or more letters (`m`, `aa`, `oe`, `ij`, `ch`). *maan* has three klanken: `m` `aa` `n`.
 _Avoid_: Letter (a klank can be two letters), phoneme
 
+**Klankenkaart**:
+The grid of every klank, as on the card in her class (aa next to a); in the schrijfspel she spells a woord by tapping klanken on it.
+_Avoid_: Keyboard (that is the ABC keyboard with single letters), sound chart
+
 **Tegel**:
 A movable piece showing exactly one klank, which the child places into a vakje.
 _Avoid_: Tile, block, letter
@@ -47,7 +51,7 @@ A child who plays, with their own name and dier. A speler has separate progress 
 _Avoid_: User, profile, account
 
 **Spel**:
-One of the games a speler chooses after choosing who plays: the **letterspel** (spelling woorden from tegels), the **rekenspel** (sums) or the **leesspel** (finding the foutje in a verhaaltje). Each spel has its own levels and its own stickerboek.
+One of the games a speler chooses after choosing who plays: the **letterspel** (spelling woorden from tegels), the **rekenspel** (sums), the **leesspel** (finding the foutje in a verhaaltje) or the **schrijfspel** (writing a woord without hints). Each spel has its own levels and its own stickerboek.
 _Avoid_: Game, app, mode
 
 **Som**:
