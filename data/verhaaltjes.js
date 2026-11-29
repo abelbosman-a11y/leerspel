@@ -326,7 +326,7 @@ var VERHAALTJES = {
       ]
     },
     {
-      "level": 6, "beschrijving": "5 zinnen, b/d, p en s/z",
+      "level": 6, "beschrijving": "5 zinnen, b/d en p, soms geen foutje",
       "verhaaltjes": [
         {"id": "42a8040346", "zinnen": ["Bram gaat naar de dokter.", "Hij heeft pijn in zijn duik.", "De dokter luistert naar zijn hart.", "Hij krijgt een drankje.", "Morgen is Bram weer beter."], "foutje": {"zin": 1, "woord": 5, "goed": "buik", "klanken": {"goed": ["b", "ui", "k"], "fout": ["d", "ui", "k"]}}},
         {"id": "8b1104d807", "zinnen": ["Wij gaan naar de bibliotheek.", "Ik zoek een boek over dieren.", "Ik vind een boek over deren.", "Het boek heeft veel plaatjes.", "Ik mag het twee weken lenen."], "foutje": {"zin": 2, "woord": 5, "goed": "beren", "klanken": {"goed": ["b", "e", "r", "e", "n"], "fout": ["d", "e", "r", "e", "n"]}}},
@@ -387,7 +387,20 @@ var VERHAALTJES = {
         {"id": "6bbd6fbe6d", "zinnen": ["Ik bouw met mijn vader een vogelhuisje.", "Wij gebruiken hout en spijkers.", "Het huisje krijgt een rook dak.", "Wij hangen het in een boom.", "Al snel woont er een mees in."], "foutje": {"zin": 2, "woord": 4, "goed": "rood", "klanken": {"goed": ["r", "oo", "d"], "fout": ["r", "oo", "k"]}}},
         {"id": "4a33cd14dd", "zinnen": ["Ik kijk naar een mier.", "De mier draagt een kruimel.", "De kruimel is groter dan hij.", "Hij brengt hem naar het nest.", "Daar bonen nog veel meer mieren."], "foutje": {"zin": 4, "woord": 1, "goed": "wonen", "klanken": {"goed": ["w", "o", "n", "e", "n"], "fout": ["b", "o", "n", "e", "n"]}}},
         {"id": "1804718e2f", "zinnen": ["Wij gaan een taart bakken.", "Ik weeg de bloem af.", "Ik doe er koter bij.", "Mama klopt de eieren.", "Ik mag de kom uitlikken."], "foutje": {"zin": 2, "woord": 3, "goed": "boter", "klanken": {"goed": ["b", "o", "t", "e", "r"], "fout": ["k", "o", "t", "e", "r"]}}},
-        {"id": "774dd2e3a5", "zinnen": ["Mijn hond is jarig.", "Hij wordt brie jaar.", "Hij krijgt een nieuw bot.", "Hij springt van blijdschap.", "Wij zingen voor hem."], "foutje": {"zin": 1, "woord": 2, "goed": "drie", "klanken": {"goed": ["d", "r", "ie"], "fout": ["b", "r", "ie"]}}}
+        {"id": "774dd2e3a5", "zinnen": ["Mijn hond is jarig.", "Hij wordt brie jaar.", "Hij krijgt een nieuw bot.", "Hij springt van blijdschap.", "Wij zingen voor hem."], "foutje": {"zin": 1, "woord": 2, "goed": "drie", "klanken": {"goed": ["d", "r", "ie"], "fout": ["b", "r", "ie"]}}},
+        {"id": "ad0925139a", "zinnen": ["De bakker bakt brood.", "Ik mag een broodje kiezen.", "Ik kies een broodje met rozijnen.", "De bakker doet het in een zak.", "Ik bedank de bakker."], "foutje": null},
+        {"id": "595fd81b48", "zinnen": ["Mijn broer heeft een bal.", "Hij gooit de bal naar mij.", "Ik vang de bal met twee handen.", "Dan gooi ik hem terug.", "Wij doen dit heel lang."], "foutje": null},
+        {"id": "57ef6a2fca", "zinnen": ["Wij gaan naar het bos.", "Daar wonen veel dieren.", "Ik zie een vos bij een boom.", "De vos duikt in een hol.", "Dan is hij weg."], "foutje": null},
+        {"id": "e2bf272a5c", "zinnen": ["Ik heb een doos met blokken.", "Ik bouw een brug.", "Mijn pop loopt over de brug.", "De brug blijft staan.", "Ik ben er trots op."], "foutje": null},
+        {"id": "0420bd7fac", "zinnen": ["Het is donker buiten.", "Ik lig in bed.", "Ik hoor de wind blazen.", "Mijn beer ligt naast mij.", "Dan val ik in slaap."], "foutje": null},
+        {"id": "180da89734", "zinnen": ["Papa doet de deur dicht.", "Hij doet zijn jas aan.", "Wij gaan naar de bus.", "De bus brengt ons naar de stad.", "Daar drinken wij iets."], "foutje": null},
+        {"id": "e6afb61e0e", "zinnen": ["Oma heeft een bloem gekocht.", "Het is een rode roos.", "Zij doet hem in een vaas.", "De vaas staat op de tafel.", "De roos ruikt heel lekker."], "foutje": null},
+        {"id": "8d7c7d899e", "zinnen": ["De duif zit op het dak.", "Hij kijkt naar beneden.", "Daar ligt een stukje brood.", "De duif vliegt naar het brood.", "Hij pikt het op."], "foutje": null},
+        {"id": "8fd6f37eab", "zinnen": ["Ik poets mijn tanden.", "Ik doe dat twee keer per dag.", "De tandarts zegt dat het goed is.", "Mijn tanden zijn wit.", "Ik krijg een sticker."], "foutje": null},
+        {"id": "55e9ae0806", "zinnen": ["Wij hebben een boot.", "De boot drijft op het water.", "Papa roeit naar de overkant.", "Daar drinken wij limonade.", "Dan roeit hij terug."], "foutje": null},
+        {"id": "7cac2e30e9", "zinnen": ["Mijn buurman heeft een hond.", "De hond heet Bob.", "Bob draagt een blauwe halsband.", "Ik mag hem soms aaien.", "Dan blaft hij blij."], "foutje": null},
+        {"id": "285ec259be", "zinnen": ["In de winter is het koud.", "Ik draag een dikke das.", "Ik doe ook een muts op.", "Buiten bouw ik een sneeuwpop.", "Mijn handen worden koud."], "foutje": null},
+        {"id": "f6f2dbe102", "zinnen": ["Er ligt een boek op de bank.", "Het is een boek over draken.", "Ik lees het met mama.", "De ridder is heel dapper.", "Hij redt een prinses."], "foutje": null}
       ]
     }
   ]

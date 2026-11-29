@@ -318,7 +318,7 @@ The foutje is in **bold**, with the right word after it in brackets.
 59. Mijn vader speelt gitaar. Hij zingt een liedje. Ik dans **boor** (door) de kamer. Mijn zus doet mee. Wij hebben veel plezier.
 60. Ik ben bij de dokter. Ik moet op een weegschaal staan. De dokter **beet** (meet) hoe lang ik ben. Ik ben weer gegroeid. Ik krijg een sticker.
 
-## Level 6: 5 zinnen, b/d, p en s/z
+## Level 6: 5 zinnen, b/d en p, soms geen foutje
 
 1. Bram gaat naar de dokter. Hij heeft pijn in zijn **duik** (buik). De dokter luistert naar zijn hart. Hij krijgt een drankje. Morgen is Bram weer beter.
 2. Wij gaan naar de bibliotheek. Ik zoek een boek over dieren. Ik vind een boek over **deren** (beren). Het boek heeft veel plaatjes. Ik mag het twee weken lenen.
@@ -380,3 +380,16 @@ The foutje is in **bold**, with the right word after it in brackets.
 58. Ik kijk naar een mier. De mier draagt een kruimel. De kruimel is groter dan hij. Hij brengt hem naar het nest. Daar **bonen** (wonen) nog veel meer mieren.
 59. Wij gaan een taart bakken. Ik weeg de bloem af. Ik doe er **koter** (boter) bij. Mama klopt de eieren. Ik mag de kom uitlikken.
 60. Mijn hond is jarig. Hij wordt **brie** (drie) jaar. Hij krijgt een nieuw bot. Hij springt van blijdschap. Wij zingen voor hem.
+61. De bakker bakt brood. Ik mag een broodje kiezen. Ik kies een broodje met rozijnen. De bakker doet het in een zak. Ik bedank de bakker. *(geen foutje: alles klopt)*
+62. Mijn broer heeft een bal. Hij gooit de bal naar mij. Ik vang de bal met twee handen. Dan gooi ik hem terug. Wij doen dit heel lang. *(geen foutje: alles klopt)*
+63. Wij gaan naar het bos. Daar wonen veel dieren. Ik zie een vos bij een boom. De vos duikt in een hol. Dan is hij weg. *(geen foutje: alles klopt)*
+64. Ik heb een doos met blokken. Ik bouw een brug. Mijn pop loopt over de brug. De brug blijft staan. Ik ben er trots op. *(geen foutje: alles klopt)*
+65. Het is donker buiten. Ik lig in bed. Ik hoor de wind blazen. Mijn beer ligt naast mij. Dan val ik in slaap. *(geen foutje: alles klopt)*
+66. Papa doet de deur dicht. Hij doet zijn jas aan. Wij gaan naar de bus. De bus brengt ons naar de stad. Daar drinken wij iets. *(geen foutje: alles klopt)*
+67. Oma heeft een bloem gekocht. Het is een rode roos. Zij doet hem in een vaas. De vaas staat op de tafel. De roos ruikt heel lekker. *(geen foutje: alles klopt)*
+68. De duif zit op het dak. Hij kijkt naar beneden. Daar ligt een stukje brood. De duif vliegt naar het brood. Hij pikt het op. *(geen foutje: alles klopt)*
+69. Ik poets mijn tanden. Ik doe dat twee keer per dag. De tandarts zegt dat het goed is. Mijn tanden zijn wit. Ik krijg een sticker. *(geen foutje: alles klopt)*
+70. Wij hebben een boot. De boot drijft op het water. Papa roeit naar de overkant. Daar drinken wij limonade. Dan roeit hij terug. *(geen foutje: alles klopt)*
+71. Mijn buurman heeft een hond. De hond heet Bob. Bob draagt een blauwe halsband. Ik mag hem soms aaien. Dan blaft hij blij. *(geen foutje: alles klopt)*
+72. In de winter is het koud. Ik draag een dikke das. Ik doe ook een muts op. Buiten bouw ik een sneeuwpop. Mijn handen worden koud. *(geen foutje: alles klopt)*
+73. Er ligt een boek op de bank. Het is een boek over draken. Ik lees het met mama. De ridder is heel dapper. Hij redt een prinses. *(geen foutje: alles klopt)*

@@ -81,6 +81,13 @@ def test_only_the_last_level_has_verhaaltjes_without_a_foutje(item):
     assert v["foutje"] or nummer == LEVEL_ZONDER_FOUTJE
 
 
+def test_about_one_in_five_of_the_last_level_has_no_foutje():
+    # SPEC.md (Fourth version, Levels): in level 6 "about 1 in 5 verhaaltjes has no foutje".
+    laatste = [v for nummer, v in ALLE if nummer == LEVEL_ZONDER_FOUTJE]
+    zonder = [v for v in laatste if not v["foutje"]]
+    assert 0.1 <= len(zonder) / len(laatste) <= 0.3
+
+
 @pytest.mark.parametrize("item", MET_FOUTJE, ids=naam)
 def test_the_foutje_is_short_in_the_first_levels(item):
     nummer, v = item

@@ -720,3 +720,19 @@ button {
   padding: 0 6px;
   color: var(--blauw-donker);
 }
+.alles-klopt-plek { min-height: 64px; display: flex; justify-content: center; align-items: center; margin: 8px 0; }
+.alles-klopt {
+  font: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  padding: 10px 20px;
+  border-radius: 18px;
+  border: 3px solid var(--stip);
+  background: var(--kaart);
+  color: var(--tekst);
+  box-shadow: 0 4px 0 var(--stip);
+}
+.alles-klopt.gemarkeerd { border-color: var(--blauw); background: #e3f0ff; }
+.alles-klopt.mis { background: #ffc9bf; border-color: #e8806f; animation: wiebel 0.45s ease-in-out; }
+.alles-klopt.verbeterd { background: #b6ecbf; border-color: var(--goed); box-shadow: none; }
+.alles-klopt.getoond { background: #d6e8fb; border-color: var(--blauw); color: var(--blauw-donker); box-shadow: none; }

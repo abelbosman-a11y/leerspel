@@ -29,7 +29,7 @@
     return goed + (fout.match(LEESTEKENS) || [''])[0];
   }
 
-  // (A verhaaltje without a foutje has none to find: that is for "alles klopt", ticket 34.)
+  // (A verhaaltje without a foutje has none to find: "alles klopt" is its answer.)
   const isFoutje = (verhaaltje, zin, woord) => Boolean(verhaaltje.foutje)
     && verhaaltje.foutje.zin === zin && verhaaltje.foutje.woord === woord;
 
@@ -141,17 +141,28 @@
 
     const kanTikken = () => Boolean(ronde) && !reeksOp() && !ronde.beantwoord;
 
+    // "Alles klopt" is offered for every verhaaltje of a level that has verhaaltjes without a
+    // foutje, so the button itself never gives the answer away. The mark is either this or a word.
+    const ALLES_KLOPT = { allesKlopt: true };
+    const isWoordMarkering = (m, zin, woord) => Boolean(m) && m !== ALLES_KLOPT && m.zin === zin && m.woord === woord;
+    const heeftAllesKlopt = () => zoekLevel(ronde.level).verhaaltjes.some((v) => !v.foutje);
+
+    // Marks "alles klopt" instead of a word; tapping it again removes the mark.
+    function tikAllesKlopt() {
+      if (!kanTikken() || !heeftAllesKlopt()) return;
+      ronde.markering = ronde.markering === ALLES_KLOPT ? null : ALLES_KLOPT;
+    }
+
     // Marks a word; tapping another word moves the mark, the same word again removes it.
     function tikWoord(zin, woord) {
       if (!kanTikken()) return;
       const zinnen = huidig().zinnen;
       if (!zinnen[zin] || woord < 0 || woord >= woordenVan(zinnen[zin]).length) return;
-      const m = ronde.markering;
-      ronde.markering = m && m.zin === zin && m.woord === woord ? null : { zin, woord };
+      ronde.markering = isWoordMarkering(ronde.markering, zin, woord) ? null : { zin, woord };
     }
 
     function beantwoord(goed) {
-      ronde.beantwoord = { goed };
+      ronde.beantwoord = huidig().foutje ? { goed } : { goed, geenFoutje: true };
       markeerGelezen(huidig());
     }
 
@@ -162,13 +173,17 @@
       if (ronde.beantwoord) return { uitkomst: ronde.beantwoord.goed ? 'goed' : 'fout' };
       const m = ronde.markering;
       if (!m) return { uitkomst: 'leeg' };
-      if (isFoutje(huidig(), m.zin, m.woord)) {
+      const goed = m === ALLES_KLOPT ? !huidig().foutje : isFoutje(huidig(), m.zin, m.woord);
+      if (goed) {
         beantwoord(true);
         return { uitkomst: 'goed' };
       }
       ronde.pogingen++;
       ronde.markering = null;
-      if (ronde.pogingen < POGINGEN) return { uitkomst: 'nog-eens', zin: m.zin, woord: m.woord };
+      if (ronde.pogingen < POGINGEN) {
+        if (m === ALLES_KLOPT) return { uitkomst: 'nog-eens', allesKlopt: true };
+        return { uitkomst: 'nog-eens', zin: m.zin, woord: m.woord };
+      }
       if (!ronde.inHerhaalstapel) ronde.fouten.push(huidig());
       beantwoord(false);
       return { uitkomst: 'fout' };
@@ -206,8 +221,7 @@
     function woordenVanVerhaaltje() {
       const v = huidig();
       return v.zinnen.map((zin, z) => woordenVan(zin).map((tekst, w) => {
-        const m = ronde.markering;
-        const woord = { tekst, gemarkeerd: Boolean(m && m.zin === z && m.woord === w), foutje: null };
+        const woord = { tekst, gemarkeerd: isWoordMarkering(ronde.markering, z, w), foutje: null };
         if (ronde.beantwoord && isFoutje(v, z, w)) woord.foutje = { gevonden: ronde.beantwoord.goed, goed: goedMetLeesteken(v) };
         return woord;
       }));
@@ -233,11 +247,13 @@
         aantal: reeks().length,
         zinnen: woordenVanVerhaaltje(),
         okMogelijk: kanTikken() && ronde.markering !== null,
+        allesKloptKnop: heeftAllesKlopt(),
+        allesKloptGemarkeerd: ronde.markering === ALLES_KLOPT,
         beantwoord: ronde.beantwoord && { ...ronde.beantwoord },
       };
     }
 
-    return { levels, stickerboek, startRonde, stopRonde, tikWoord, drukOk, volgendVerhaaltje, toestand };
+    return { levels, stickerboek, startRonde, stopRonde, tikWoord, tikAllesKlopt, drukOk, volgendVerhaaltje, toestand };
   }
 
   return { maakLeesspel, VERHAALTJES_PER_RONDE };

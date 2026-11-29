@@ -87,7 +87,7 @@ A short text of 2 to 5 sentences in the leesspel, in which the child looks for t
 _Avoid_: Story, text, passage
 
 **Foutje**:
-The one word in a verhaaltje that was swapped for a real word that looks almost the same and differs in one klank (*kas* where *kat* belongs). Not to be confused with a fout, which is the child's wrong answer.
+The word in a verhaaltje that was swapped for a real word that looks almost the same and differs in one klank (*kas* where *kat* belongs). Not to be confused with a fout, which is the child's wrong answer. Most verhaaltjes have exactly one; in the last level some have none, and then **alles klopt** is the answer.
 _Avoid_: Typo, error, mistake, swapped word
 
 **Herhaalstapel**:

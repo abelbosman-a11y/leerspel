@@ -834,6 +834,19 @@
       verhaal.append(regel);
     });
 
+    // "Alles klopt": a button in the last level; once answered, a verhaaltje without a foutje
+    // says so (green when she found it, blue when it is shown to her).
+    const allesKlopt = maak('div', 'alles-klopt-plek');
+    if (t.allesKloptKnop && !t.beantwoord) {
+      const knopKlopt = knop(t.allesKloptGemarkeerd ? 'alles-klopt gemarkeerd' : 'alles-klopt', 'alles klopt 👍', null, () => {
+        lees.tikAllesKlopt();
+        teken();
+      });
+      allesKlopt.append(knopKlopt);
+    } else if (t.beantwoord && t.beantwoord.geenFoutje) {
+      allesKlopt.append(maak('div', t.beantwoord.goed ? 'alles-klopt verbeterd' : 'alles-klopt getoond', { textContent: 'alles klopt 👍' }));
+    }
+
     let knopOnder;
     if (t.beantwoord) {
       knopOnder = knop('verder', '→', 'Verder', () => {
@@ -845,11 +858,11 @@
         const antwoord = lees.drukOk();
         teken();
         if (antwoord.uitkomst === 'goed') vierEnDan(() => lees.volgendVerhaaltje());
-        else if (antwoord.uitkomst === 'nog-eens') wiebelWoord(antwoord.zin, antwoord.woord);
+        else if (antwoord.uitkomst === 'nog-eens') wiebel(antwoord.allesKlopt ? '.alles-klopt' : `[data-plek="${antwoord.zin}-${antwoord.woord}"]`);
       });
       knopOnder.disabled = !t.okMogelijk;
     }
-    scherm.append(boven, verhaal, knopOnder);
+    scherm.append(boven, verhaal, allesKlopt, knopOnder);
   }
 
   function leesWoord(woord, z, w, beantwoord) {
@@ -871,9 +884,10 @@
     return el;
   }
 
-  // A right word was marked: it wiggles, and she tries once more.
-  function wiebelWoord(z, w) {
-    const el = scherm.querySelector(`[data-plek="${z}-${w}"]`);
+  // A wrong choice (a right word, or "alles klopt" while there is a foutje) wiggles, and she
+  // tries once more.
+  function wiebel(selector) {
+    const el = scherm.querySelector(selector);
     if (!el) return;
     pauze = true;
     el.classList.add('mis');

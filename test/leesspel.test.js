@@ -276,3 +276,83 @@ test('a verhaaltje read in a ronde that was stopped halfway also counts as read'
   const volgende = eersteZinnen(weerOpenen(opslag, klok));
   assert.ok(!volgende.slice(0, LEVEL_1.length - 1).includes(gelezen), 'it comes last');
 });
+
+// --- "alles klopt": in a level that has verhaaltjes without a foutje --------------------
+
+const ALLES_KLOPT_VERHAALTJES = {
+  levels: [{
+    level: 1,
+    verhaaltjes: [
+      { id: 'zonder', zinnen: ['De bal is rond.', 'Ik gooi hem hoog.'], foutje: null },
+      { id: 'met', zinnen: ['De kat zit op de mot.', 'Ze slaapt.'], foutje: { zin: 0, woord: 5, goed: 'mat' } },
+    ],
+  }],
+};
+
+function maakAllesKlopt(eerst) {
+  const opslag = maakGeheugenOpslag();
+  const spel = maakSpel({ woordenlijst: testWoordenlijst, opslag, random: vasteRandom(1) });
+  spel.kiesSpeler(spel.voegSpelerToe('Sam', 'uil'));
+  const lees = maakLeesspel({ verhaaltjes: ALLES_KLOPT_VERHAALTJES, random: vasteRandom(1), voortgang: spel.leesOpslag });
+  lees.startRonde(1);
+  // Go to the verhaaltje this test is about (answering the other one on the way).
+  const eersteZin = ALLES_KLOPT_VERHAALTJES.levels[0].verhaaltjes.find((v) => v.id === eerst).zinnen[0];
+  for (let i = 0; lees.toestand().zinnen[0].map((w) => w.tekst).join(' ') !== eersteZin; i++) {
+    assert.ok(i < 5, 'the verhaaltje comes up');
+    lees.tikAllesKlopt();
+    lees.drukOk();
+    lees.drukOk();
+    lees.tikAllesKlopt();
+    lees.drukOk();
+    lees.volgendVerhaaltje();
+  }
+  return lees;
+}
+
+test('a verhaaltje without a foutje: "alles klopt" and ✓ is right', () => {
+  const lees = maakAllesKlopt('zonder');
+  assert.equal(lees.toestand().allesKloptKnop, true);
+  lees.tikAllesKlopt();
+  assert.equal(lees.toestand().allesKloptGemarkeerd, true);
+  assert.equal(lees.toestand().okMogelijk, true);
+  assert.deepEqual(lees.drukOk(), { uitkomst: 'goed' });
+  assert.deepEqual(lees.toestand().beantwoord, { goed: true, geenFoutje: true });
+});
+
+test('a verhaaltje without a foutje: a marked word is a miss, then "alles klopt" still finds it', () => {
+  const lees = maakAllesKlopt('zonder');
+  lees.tikWoord(0, 1);
+  assert.deepEqual(lees.drukOk(), { uitkomst: 'nog-eens', zin: 0, woord: 1 });
+  lees.tikAllesKlopt();
+  assert.deepEqual(lees.drukOk(), { uitkomst: 'goed' });
+});
+
+test('a verhaaltje with a foutje: "alles klopt" is a miss, twice is a fout and the foutje is shown', () => {
+  const lees = maakAllesKlopt('met');
+  lees.tikAllesKlopt();
+  assert.deepEqual(lees.drukOk(), { uitkomst: 'nog-eens', allesKlopt: true });
+  assert.equal(lees.toestand().allesKloptGemarkeerd, false);
+  lees.tikAllesKlopt();
+  assert.deepEqual(lees.drukOk(), { uitkomst: 'fout' });
+  assert.deepEqual(lees.toestand().zinnen[0][5].foutje, { gevonden: false, goed: 'mat.' });
+});
+
+test('"alles klopt" and a word share one mark', () => {
+  const lees = maakAllesKlopt('zonder');
+  lees.tikAllesKlopt();
+  lees.tikWoord(1, 1);
+  assert.equal(lees.toestand().allesKloptGemarkeerd, false);
+  assert.equal(lees.toestand().zinnen[1][1].gemarkeerd, true);
+  lees.tikAllesKlopt();
+  assert.equal(lees.toestand().zinnen[1][1].gemarkeerd, false);
+  lees.tikAllesKlopt();
+  assert.equal(lees.toestand().okMogelijk, false, 'tapping it again removes the mark');
+});
+
+test('in a level where every verhaaltje has a foutje there is no "alles klopt"', () => {
+  const { lees } = maak();
+  lees.startRonde(1);
+  assert.equal(lees.toestand().allesKloptKnop, false);
+  lees.tikAllesKlopt();
+  assert.equal(lees.toestand().okMogelijk, false);
+});
