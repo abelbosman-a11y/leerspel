@@ -46,7 +46,7 @@ the right word. After changing them, update the overview for the parent (`docs/v
 
 ## Credits
 
-- Pictures (woorden, dieren, stickers, gouden stickers, rekenstickers and leesstickers): [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji), MIT license (`img/LICENSE-fluentui-emoji.txt`).
+- Pictures (woorden, dieren, stickers, gouden stickers, rekenstickers, leesstickers and schrijfstickers): [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji), MIT license (`img/LICENSE-fluentui-emoji.txt`).
 - Dutch word list for checking the leesspel's foutjes (tests only): [OpenTaal](https://github.com/OpenTaal/opentaal-wordlist), Revised BSD License or CC BY 3.0 (`test/opentaal/LICENSE.txt`, version in `test/opentaal/datetimeversion.txt`).
 - QR codes: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase, MIT license (`js/vendor/LICENSE-qrcode-generator.txt`).
 - Font: [Andika](https://software.sil.org/andika/) by SIL International, SIL Open Font License (`fonts/OFL.txt`).

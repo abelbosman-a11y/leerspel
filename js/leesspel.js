@@ -1,24 +1,19 @@
 // Leesspel: all rules of the leesspel (finding the foutje in a verhaaltje). No screen or browser code.
+// Needs js/stickerset.js (loaded first): the sticker set and shuffling it shares with the other spellen.
 (function (root, factory) {
-  const api = factory();
+  const gedeeld = typeof module === 'object' && module.exports ? require('./stickerset.js') : root.Leerspel;
+  const api = factory(gedeeld);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Leerspel = Object.assign(root.Leerspel || {}, api);
-})(typeof self !== 'undefined' ? self : this, function () {
+})(typeof self !== 'undefined' ? self : this, function (gedeeld) {
   'use strict';
+
+  const { schud, maakStickerSet } = gedeeld;
 
   const VERHAALTJES_PER_RONDE = 5;
   const POGINGEN = 2; // tries per verhaaltje before the foutje is shown
   const MAX_FOUTEN_OM_DOOR_TE_GAAN = 1;
   const LEESTEKENS = /[.,!?:;]+$/;
-
-  function schud(lijst, random) {
-    const uit = lijst.slice();
-    for (let i = uit.length - 1; i > 0; i--) {
-      const j = Math.floor(random() * (i + 1));
-      [uit[i], uit[j]] = [uit[j], uit[i]];
-    }
-    return uit;
-  }
 
   const woordenVan = (zin) => zin.split(' ');
 
@@ -42,6 +37,7 @@
   // `stickers`: the leesspel's own sticker set. `klok`: the time in ms, injected for tests.
   function maakLeesspel({ verhaaltjes, stickers = [], random, voortgang, klok = () => Date.now() }) {
     let ronde = null;
+    const stickerSet = maakStickerSet({ stickers, random, voortgang });
 
     const zoekLevel = (nummer) => verhaaltjes.levels.find((l) => l.level === nummer);
 
@@ -56,24 +52,6 @@
     }
 
     // --- stickers: one for every finished ronde, new ones first ---------------------
-
-    function verzameld() {
-      const v = voortgang.lees();
-      return (v && v.stickers) || [];
-    }
-
-    function geefSticker() {
-      if (stickers.length === 0) return null;
-      const nieuw = stickers.filter((s) => !verzameld().includes(s));
-      const keuze = nieuw.length > 0 ? nieuw : stickers;
-      const sticker = keuze[Math.floor(random() * keuze.length)];
-      voortgang.lees().stickers = verzameld().concat(sticker);
-      return sticker;
-    }
-
-    function stickerboek() {
-      return stickers.map((sticker) => ({ sticker, aantal: verzameld().filter((s) => s === sticker).length }));
-    }
 
     // --- which verhaaltjes: the ones she hasn't read first ------------------------------
     // A verhaaltje she remembers is one she doesn't read any more (she knows where the foutje
@@ -209,7 +187,7 @@
       }
       if (reeksOp()) {
         verwerkGehaald();
-        ronde.sticker = geefSticker();
+        ronde.sticker = stickerSet.geef();
         voortgang.bewaar();
       } else {
         zetVerhaaltjeKlaar();
@@ -253,7 +231,7 @@
       };
     }
 
-    return { levels, stickerboek, startRonde, stopRonde, tikWoord, tikAllesKlopt, drukOk, volgendVerhaaltje, toestand };
+    return { levels, stickerboek: stickerSet.stickerboek, startRonde, stopRonde, tikWoord, tikAllesKlopt, drukOk, volgendVerhaaltje, toestand };
   }
 
   return { maakLeesspel, VERHAALTJES_PER_RONDE };

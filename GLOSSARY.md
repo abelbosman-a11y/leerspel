@@ -59,7 +59,7 @@ One sum in the rekenspel (`4 + 2`), answered by typing the number.
 _Avoid_: Question, exercise, sum
 
 **Spoor**:
-A track in the rekenspel: one kind of som (for example adding up to 10), with its own levels. Higher levels in a spoor ask for the same kind of som, answered faster. Passing level 1 of a spoor opens both level 2 of that spoor and level 1 of the next spoor.
+A track in the rekenspel or the schrijfspel: one kind of som (for example adding up to 10), with its own levels. Higher levels in a spoor ask for the same kind of som, answered faster. Passing level 1 of a spoor opens both level 2 of that spoor and level 1 of the next spoor.
 _Avoid_: Track, world, chapter
 
 **Tafel**:
@@ -83,7 +83,7 @@ A short series of 8 woorden played in one go, ending with a reward.
 _Avoid_: Game, session, round
 
 **Fout**:
-Something the child answered wrong: in the letterspel a woord where at least one tegel was in the wrong vakje when the child pressed OK; in the leesspel a verhaaltje whose foutje wasn't found in two tries.
+Something the child answered wrong: in the letterspel a woord where at least one tegel was in the wrong vakje when the child pressed OK; in the leesspel a verhaaltje whose foutje wasn't found in two tries; in the rekenspel a wrong answer; in the schrijfspel a woord not spelled right in two tries.
 _Avoid_: Error, wrong answer
 
 **Verhaaltje**:

@@ -6,8 +6,14 @@ See `SPEC.md` (user stories 105, 106, 111, 113; Fifth version → Schrijfspel mo
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Spel tile, klankenkaart with vakjes, ←, ✓, marking, second try, fouten once more
-- [ ] Opslag version 5 with migration, merge rule and starting over (long press)
-- [ ] Tests through the schrijfspel's interface
+- [x] Spel tile, klankenkaart with vakjes, ←, ✓, marking, second try, fouten once more
+- [x] Opslag version 5 with migration, merge rule and starting over (long press)
+- [x] Tests through the schrijfspel's interface
+
+## Comments
+
+- Built together with tickets 38 and 39. The schrijfspel module (`js/schrijfspel.js`) holds the rules; opslag version 5 adds its progress (migration from 4, merge rule shared with the rekenspel as `voegSporenSamen`, long press to start over).
+- After review: the klankenkaart in rows as in class (aa right below a, vowels red, consonants blue); with vakjes each vakje holds one klank and wrong vakjes are marked, without vakjes wrong places are found letter by letter (m + a + a is not marked wrong for maan); ✓ and ← sit in the last row of keys, so it fits an iPhone SE (375 × 667) without scrolling (measured).
+- The sticker set and shuffling, copied in three spellen by now, moved to `js/stickerset.js` (ADR 0002 updated).

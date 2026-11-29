@@ -1,25 +1,20 @@
 // Rekenspel: all rules of the rekenspel (sommen, typing an answer, sterren). No screen or browser code.
+// Needs js/stickerset.js (loaded first): the sticker set and shuffling it shares with the other spellen.
 (function (root, factory) {
-  const api = factory();
+  const gedeeld = typeof module === 'object' && module.exports ? require('./stickerset.js') : root.Leerspel;
+  const api = factory(gedeeld);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Leerspel = Object.assign(root.Leerspel || {}, api);
-})(typeof self !== 'undefined' ? self : this, function () {
+})(typeof self !== 'undefined' ? self : this, function (gedeeld) {
   'use strict';
+
+  const { schud, maakStickerSet } = gedeeld;
 
   const SOMMEN_PER_RONDE = 8;
   const MAX_CIJFERS = 3;
   const STERREN_PER_SOM = 3;
   const LEVELS_PER_SPOOR = 4;
   const STERREN_OM_DOOR_TE_GAAN = 20; // of the 24 from the first answers of the 8 sommen
-
-  function schud(lijst, random) {
-    const uit = lijst.slice();
-    for (let i = uit.length - 1; i > 0; i--) {
-      const j = Math.floor(random() * (i + 1));
-      [uit[i], uit[j]] = [uit[j], uit[i]];
-    }
-    return uit;
-  }
 
   // A som: its `regel` to show (numbers, tekens, '=' and a '?' where the answer goes) and the answer.
   function som(regel, antwoord) {
@@ -136,6 +131,7 @@
   // `stickers`: the rekenspel's own sticker set, one of which every finished ronde earns.
   function maakRekenspel({ sporen, stickers = [], random, klok, voortgang }) {
     let ronde = null;
+    const stickerSet = maakStickerSet({ stickers, random, voortgang });
 
     // The highest open level of a spoor: level 1 of spoor 1 is open from the start.
     function hoogsteOpen(spoorNummer) {
@@ -154,27 +150,6 @@
     }
 
     // --- stickers: one for every finished ronde, passed or not; new ones first ---
-
-    function verzameld() {
-      const v = voortgang.lees();
-      return (v && v.stickers) || [];
-    }
-
-    function geefSticker() {
-      if (stickers.length === 0) return null;
-      const nieuw = stickers.filter((s) => !verzameld().includes(s));
-      const keuze = nieuw.length > 0 ? nieuw : stickers;
-      const sticker = keuze[Math.floor(random() * keuze.length)];
-      const v = voortgang.lees();
-      v.stickers = verzameld().concat(sticker);
-      voortgang.bewaar();
-      return sticker;
-    }
-
-    // The chosen speler's rekenspel stickerboek: every sticker with how often they have it.
-    function stickerboek() {
-      return stickers.map((sticker) => ({ sticker, aantal: verzameld().filter((s) => s === sticker).length }));
-    }
 
     // All sporen in order, each with its example som and its levels, open or not.
     function sporenOverzicht() {
@@ -306,7 +281,8 @@
       }
       if (reeksOp()) {
         verwerkGehaald();
-        ronde.sticker = geefSticker();
+        ronde.sticker = stickerSet.geef();
+        voortgang.bewaar();
       } else {
         zetSomKlaar();
       }
@@ -345,7 +321,7 @@
       };
     }
 
-    return { sporenOverzicht, stickerboek, startRonde, stopRonde, typCijfer, wisCijfer, drukOk, volgendeSom, toestand };
+    return { sporenOverzicht, stickerboek: stickerSet.stickerboek, startRonde, stopRonde, typCijfer, wisCijfer, drukOk, volgendeSom, toestand };
   }
 
   return { maakRekenspel, SOMMEN_PER_RONDE, LEVELS_PER_SPOOR };

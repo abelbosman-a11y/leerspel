@@ -745,3 +745,55 @@ button {
 .alles-klopt.mis { background: #ffc9bf; border-color: #e8806f; animation: wiebel 0.45s ease-in-out; }
 .alles-klopt.verbeterd { background: #b6ecbf; border-color: var(--goed); box-shadow: none; }
 .alles-klopt.getoond { background: #d6e8fb; border-color: var(--blauw); color: var(--blauw-donker); box-shadow: none; }
+
+/* --- schrijfspel: the woord as she types it, and the klankenkaart or ABC keyboard -------- */
+.mini-cursor { font-size: 34px; font-weight: 700; color: var(--blauw); animation: knipper 1s steps(1) infinite; }
+@keyframes knipper { 50% { opacity: 0; } }
+.schrijf-plaatje { width: 90px; height: 90px; }
+.schrijf-regel {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin: 10px 0;
+  --rij: min(100vw, 480px) - 32px;
+}
+.schrijf-vak {
+  flex: 0 1 calc((var(--rij) - (var(--aantal) - 1) * 6px) / var(--aantal));
+  max-width: 64px;
+  height: 56px;
+  border-radius: 12px;
+  background: var(--vakje);
+  border: 3px dashed var(--vakje-rand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: min(32px, calc((var(--rij)) / var(--aantal) * 0.55));
+  font-weight: 700;
+}
+.schrijf-vak.vol { background: var(--tegel); border: 3px solid var(--tegel-rand); }
+.schrijf-vak.mis { background: #ffc9bf; border-color: #e8806f; animation: wiebel 0.45s ease-in-out; }
+.schrijf-vak.juist { background: #d6e8fb; border: 3px solid var(--blauw); color: var(--blauw-donker); }
+.schrijf-cursor { color: var(--blauw); animation: knipper 1s steps(1) infinite; }
+.schrijf-cursor.mis { animation: wiebel 0.45s ease-in-out; }
+.schrijf-toetsen { display: flex; flex-direction: column; gap: 5px; width: 100%; margin-bottom: 10px; }
+.toets-rij { display: grid; grid-template-columns: repeat(var(--kolommen), 1fr); gap: 5px; }
+.klankenkaart .toets-rij:nth-child(4) { margin-bottom: 6px; } /* a little space between vowels and consonants */
+.schrijf-toets {
+  height: 40px;
+  font-size: 22px;
+  font-weight: 700;
+  border-radius: 12px;
+  border: none;
+  background: #d6e8fb; /* consonants blue, vowels red: as on the klankenkaart in class */
+  color: var(--blauw-donker);
+  box-shadow: 0 3px 0 #a9c8ec;
+}
+.schrijf-toets.klinker { background: #ffd9d2; color: #b0453a; box-shadow: 0 3px 0 #f0b2a6; }
+.schrijf-toets.wis { background: var(--stip); color: var(--tekst); box-shadow: 0 3px 0 #cdbfa9; }
+.schrijf-toets:disabled { opacity: 0.45; }
+.abc .schrijf-toets { height: 52px; font-size: 26px; }
+.schrijf-toets.ok-toets { background: var(--goed); color: white; box-shadow: 0 3px 0 var(--goed-donker); font-size: 26px; }
+.schrijf-toets.ok-toets:disabled { background: var(--uit); box-shadow: 0 3px 0 #bdb4a6; opacity: 1; }
+.schrijf-toets.verder-toets { background: var(--blauw); color: white; box-shadow: 0 3px 0 var(--blauw-donker); font-size: 26px; }
+.klankenkaart .schrijf-toets { height: 38px; } /* 8 rows: still fits a small phone without scrolling */

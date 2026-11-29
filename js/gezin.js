@@ -50,9 +50,9 @@
     return samen;
   }
 
-  // The rekenspel's progress (see js/rekenspel.js) only grows: per spoor the highest open level,
-  // per sticker the highest count. A part neither side has yet stays missing.
-  function voegRekenspelSamen(a, b) {
+  // The progress of a spel with sporen (the rekenspel and the schrijfspel) only grows: per spoor the
+  // highest open level, per sticker the highest count. A part neither side has yet stays missing.
+  function voegSporenSamen(a, b) {
     const samen = {};
     if (a.hoogsteLevel || b.hoogsteLevel) {
       samen.hoogsteLevel = { ...a.hoogsteLevel };
@@ -78,7 +78,9 @@
     return samen;
   }
 
-  const VOEG_SPEL_SAMEN = { letterspel: voegLetterspelSamen, rekenspel: voegRekenspelSamen, leesspel: voegLeesspelSamen };
+  const VOEG_SPEL_SAMEN = {
+    letterspel: voegLetterspelSamen, rekenspel: voegSporenSamen, leesspel: voegLeesspelSamen, schrijfspel: voegSporenSamen,
+  };
   for (const spelNaam of SPELLEN) {
     if (!VOEG_SPEL_SAMEN[spelNaam]) throw new Error('Geen regel om samen te voegen voor ' + spelNaam);
   }

@@ -6,8 +6,13 @@ See `SPEC.md` (user stories 107-110; Fifth version → Sporen, Tricky woorden, A
 
 **Blocked by:** 37
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Sporen screen with locks; passing opens like the rekenspel
-- [ ] Spoor 2 without vakjes, sporen 3-4 with the ABC keyboard
-- [ ] Tricky woorden only in spoor 4; tests for the woorden per spoor and level
+- [x] Sporen screen with locks; passing opens like the rekenspel
+- [x] Spoor 2 without vakjes, sporen 3-4 with the ABC keyboard
+- [x] Tricky woorden only in spoor 4; tests for the woorden per spoor and level
+
+## Comments
+
+- Tricky woorden (only in spoor 4): ei/ij, au/ou, g/ch; ending in d or b; an open syllable (ba-naan, ze-bra, ki-wi); and with single letters also sch. Ordinary levels keep at least 16 woorden, spoor 4 at least 11.
+- Checked in Chrome at phone size: sporen screen, spoor 1 (klankenkaart with vakjes), spoor 2 (without), spoor 3 (ABC, 5 letters a row).

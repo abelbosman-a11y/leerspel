@@ -285,10 +285,10 @@ The letterspel gives two hints: the number of vakjes (how long the woord is) and
   | 4 | ABC keyboard | no | tricky (lastig) |
 
   Levels 1-4 of sporen 1-3 take the woorden of letterspel levels 1-3, 4-6, 7-9 and 10-12. Spoor 4 has fewer: level 1 = letterspel 1-3, level 2 = 4-6, level 3 = 7-12, level 4 = all.
-- **Tricky woorden**: a woord with ei, ij, au, ou, g or ch, or ending in d (it sounds like t): heard, they can be spelled two ways. They only come in spoor 4. Found from the woordenlijst's klanken, not listed by hand.
-- **Klankenkaart**: a fixed grid of every klank, vowels first (a e i o u, aa ee oo uu, ie oe eu ui, ei ij au ou), then the consonants with ch, ng, nk and sch, and ←. A tapped klank fills the next vakje.
+- **Tricky woorden**: woorden that heard can be spelled more than one way: with ei, ij, au, ou, g or ch; ending in d or b (they sound like t, p); with an open syllable, where a short vowel sounds long (ba-naan, ze-bra, ki-wi); and, with single letters, with sch (heard as s-g). They only come in spoor 4. Found from the woordenlijst's klanken, not listed by hand.
+- **Klankenkaart**: a fixed grid of every klank as in class: a e i o u with aa ee ie oo uu right below them, then oe eu ui ei ij and au ou (vowels in red), then the consonants with ch, ng, nk and sch (in blue), and ←. A tapped klank fills the next vakje; with vakjes each vakje holds one klank, so maan needs the aa key.
 - **ABC keyboard**: the letters a-z in alphabet order without q, x and y, 6 per row, and ←.
-- **Checking**: the typed woord is right when its letters are the woord's letters (m + a + a + n spells maan as well as m + aa + n). Without vakjes she can type up to a few more than the woord has. Wrong: the places that don't match are marked, one more try; after the second miss the right woord is shown and it is a fout. Fouten come back once at the end. At most 1 fout passes. 8 woorden per ronde, no woord twice.
+- **Checking**: the typed woord is right when its letters are the woord's letters (without vakjes m + a + a + n spells maan as well as m + aa + n). Wrong places are found vakje by vakje with vakjes, letter by letter without. Without vakjes she can type up to a few more than the woord has. Wrong: the places that don't match are marked, one more try; after the second miss the right woord is shown and it is a fout. Fouten come back once at the end. At most 1 fout passes. 8 woorden per ronde, no woord twice.
 - **Stickers**: about 30, eten en snoep, never a picture used elsewhere in the game.
 - **Opslag version 5**: each speler gets a `schrijfspel` part (highest open level per spoor, stickers) and an "opnieuw begonnen" count; a version-4 record is migrated on load and in the gezin; the merge rule is the rekenspel's.
 

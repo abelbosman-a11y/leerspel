@@ -6,7 +6,11 @@ See `SPEC.md` (user story 112; Fifth version → Stickers).
 
 **Blocked by:** 37
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] About 30 stickers, checked for no reused pictures
-- [ ] A sticker every ronde, and the schrijfspel stickerboek
+- [x] About 30 stickers, checked for no reused pictures
+- [x] A sticker every ronde, and the schrijfspel stickerboek
+
+## Comments
+
+- 31 stickers (snacks, sweets, fruit, drinks); 5 candidates were the same picture as a woord (koek, fles, snoep, ijs, taart) and left out.
