@@ -57,14 +57,14 @@
   });
   const lees = maakLeesspel({
     verhaaltjes: window.VERHAALTJES,
-    stickers: window.LEESSTICKERS || [],
+    stickers: window.LEESSTICKERS,
     random: Math.random,
     voortgang: spel.leesOpslag,
   });
   const scherm = document.getElementById('scherm');
 
   // Pages outside a ronde: progress from other devices may show up there straight away.
-  const RUSTIGE_PAGINAS = ['spelers', 'nieuw', 'spellen', 'levels', 'stickerboek', 'rekenstickerboek', 'sporen', 'leeslevels'];
+  const RUSTIGE_PAGINAS = ['spelers', 'nieuw', 'spellen', 'levels', 'stickerboek', 'rekenstickerboek', 'sporen', 'leeslevels', 'leesstickerboek'];
 
   // --- the gezin: the same spelers and progress on every linked device (js/gezin.js) ----
   // Only online: the local file plays on its own, without a ☁️.
@@ -164,6 +164,7 @@
     if (pagina === 'levels') return tekenLevels();
     if (pagina === 'stickerboek') return tekenStickerboek(spel.stickerboek(), stickerPlaatje, 'levels');
     if (pagina === 'rekenstickerboek') return tekenStickerboek(reken.stickerboek(), rekenstickerPlaatje, 'sporen');
+    if (pagina === 'leesstickerboek') return tekenStickerboek(lees.stickerboek(), leesstickerPlaatje, 'leeslevels');
     if (pagina === 'reken') return tekenReken();
     if (pagina === 'sporen') return tekenSporen();
     if (pagina === 'leeslevels') return tekenLeesLevels();
@@ -796,7 +797,7 @@
   }
 
   function tekenLeesLevels() {
-    const kop = spelerKop('Ander spel', 'spellen');
+    const kop = spelerKop('Ander spel', 'spellen', knop('boek-knop', '📖', 'Stickerboek', () => naar('leesstickerboek')));
     const raster = maak('div', 'levels');
     for (const level of lees.levels()) {
       const tegel = knop(level.open ? 'level' : 'level dicht', level.open ? String(level.level) : '🔒', 'Level ' + level.level,

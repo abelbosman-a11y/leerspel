@@ -6,7 +6,12 @@ See `SPEC.md` (user story 101; Fourth version → Rondes).
 
 **Blocked by:** 30
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] About 36 underwater stickers, checked for no reused pictures
-- [ ] A sticker every ronde, and the leesspel stickerboek
+- [x] About 36 underwater stickers, checked for no reused pictures
+- [x] A sticker every ronde, and the leesspel stickerboek
+
+## Comments
+
+- Only about 12 real underwater pictures were free (vis, krab, schelp, kreeft, dolfijn, octopus, walvis and others are already woorden or stickers; there is no submarine). The parent chose "zee en strand": 27 stickers, under water first, then the beach. The duck, sunrise, sunset, trident and cruise ship were left out.
+- The no-reuse check now compares against every picture in the game, for the rekenstickers too.

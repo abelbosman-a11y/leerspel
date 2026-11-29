@@ -22,7 +22,7 @@ def test_about_36_rekenstickers_each_once_with_a_picture():
     assert not ontbreekt, f"missing pictures: {ontbreekt}"
 
 
-def test_no_rekensticker_reuses_a_letterspel_sticker_or_woord_picture():
-    elders = {inhoud(p) for map_ in ("stickers", "woorden") for p in (ROOT / "img" / map_).glob("*.png")}
+def test_no_rekensticker_reuses_a_picture_from_elsewhere_in_the_game():
+    elders = {inhoud(p) for p in (ROOT / "img").rglob("*.png") if p.parent != MAP}
     dubbel = [s for s in STICKERS if inhoud(MAP / f"{s}.png") in elders]
-    assert not dubbel, f"same picture as in the letterspel: {dubbel}"
+    assert not dubbel, f"same picture as elsewhere: {dubbel}"
