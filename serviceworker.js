@@ -7,7 +7,7 @@ importScripts('data/bestanden.js');
 
 // One copy per folder on the site: the real game and the test version keep their own.
 const KOPIE = 'leerspel:' + self.registration.scope;
-const OUDE_KOPIE = 'leerspel'; // the name before there was a test version
+const OUDE_KOPIE = 'leerspel'; // the shared name before there was a test version
 const GEDULD_MS = 3000; // how long to wait for the network before using the copy
 
 const adres = (bestand) => new URL(bestand, self.registration.scope).href;
@@ -31,7 +31,13 @@ self.addEventListener('install', (event) => {
 // Files that are no longer part of the game are removed from the copy.
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    await caches.delete(OUDE_KOPIE);
+    // Only this folder's own files leave the old shared copy: the other version may still use it.
+    if (await caches.has(OUDE_KOPIE)) {
+      const oud = await caches.open(OUDE_KOPIE);
+      for (const verzoek of await oud.keys()) {
+        if (verzoek.url.startsWith(self.registration.scope)) await oud.delete(verzoek);
+      }
+    }
     const kopie = await caches.open(KOPIE);
     for (const verzoek of await kopie.keys()) {
       if (!NODIG.has(verzoek.url)) await kopie.delete(verzoek);
