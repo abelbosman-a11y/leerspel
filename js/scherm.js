@@ -17,7 +17,8 @@
   const PAUZE_NA_GOED = 1400; // ms the happy animation shows before the next woord
   const PAUZE_NA_MIS = 900; // ms wrong tegels stay marked before they go back
   const LANG_VERHAALTJE = 5; // this many sentences or more: smaller letters, so most sentences fit on one line
-  const MAX_KLANKEN_GROOT = 5; // more vakjes or tegels than this in a row: smaller tiles (long woorden, see the woordenlijst checks)
+  const MAX_KLANKEN_GROOT = 5; // more vakjes or tegels than this in a row: lower tiles (long woorden, see the woordenlijst checks)
+  const MAX_TEGELS_OP_EEN_REGEL = 7; // more tegels than this may wrap onto a second row (the woord itself never does)
 
   // Online, a service worker keeps a copy of the game so it also opens without internet
   // (serviceworker.js). Not for the local file: browsers don't allow it on file://.
@@ -386,7 +387,8 @@
 
   function tekenLevels() {
     const kop = spelerKop('Ander spel', 'spellen', knop('boek-knop', '📖', 'Stickerboek', () => naar('stickerboek')));
-    const raster = maak('div', 'levels');
+    // Four in a row: three levels and, after them, their uitdaging.
+    const raster = maak('div', 'levels met-uitdagingen');
     const uitdagingen = spel.uitdagingen();
     for (const level of spel.levels()) {
       const klassen = ['level'];
@@ -397,7 +399,7 @@
         () => speelLevel(level.nummer));
       tegel.disabled = !level.speelbaar;
       raster.append(tegel);
-      // An uitdaging is a golden strip right after its level: a full row of the grid.
+      // An uitdaging is a golden tile right after its level, at the end of the row.
       for (const u of uitdagingen.filter((u) => u.naLevel === level.nummer)) raster.append(uitdagingTegel(u));
     }
     scherm.append(kop, raster);
@@ -474,7 +476,9 @@
     const plaatje = maak('img', 'plaatje', { src: WOORD_PLAATJES + t.woord.plaatje, alt: '', draggable: false });
 
     // Long woorden get smaller tiles, so a row still fits on a phone.
+    // The woord always on one row: the vakjes share its width (--aantal sets their size).
     const vakjes = maak('div', t.vakjes.length > MAX_KLANKEN_GROOT ? 'vakjes lang' : 'vakjes');
+    vakjes.style.setProperty('--aantal', t.vakjes.length);
     t.vakjes.forEach((vakje, i) => {
       let el;
       if (vakje) {
@@ -492,7 +496,9 @@
       vakjes.append(el);
     });
 
-    const tegels = maak('div', t.tegels.length > MAX_KLANKEN_GROOT ? 'tegels lang' : 'tegels');
+    const tegels = maak('div', ['tegels', t.tegels.length > MAX_KLANKEN_GROOT ? 'lang' : '',
+      t.tegels.length > MAX_TEGELS_OP_EEN_REGEL ? 'twee-regels' : ''].join(' ').trim());
+    tegels.style.setProperty('--aantal', Math.min(t.tegels.length, MAX_TEGELS_OP_EEN_REGEL));
     for (const tegel of t.tegels) {
       const knop = maak('button', tegel.geplaatst ? 'tegel weg' : 'tegel', {
         textContent: tegel.klank,

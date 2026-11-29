@@ -98,19 +98,27 @@ button {
 }
 
 /* --- vakjes and tegels ------------------------------------------------ */
+/* The woord (vakjes) is always one row: the tiles share the row's width and shrink for longer
+   woorden. The tegels too, unless there are very many (then they wrap). --aantal is set by the
+   screen code: how many tiles share the row. */
 .vakjes, .tegels {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
+  width: 100%;
 }
+.tegels.twee-regels { flex-wrap: wrap; }
 
 .vakje, .tegel {
-  min-width: 72px;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 88px;
   height: 80px;
-  padding: 0 12px;
+  padding: 0 2px;
+  --rij: min(100vw, 480px) - 32px; /* the row's width: the screen less its padding */
   border-radius: 16px;
-  font-size: 46px;
+  font-size: min(46px, calc((var(--rij)) / var(--aantal, 4) * 0.62));
   font-weight: 700;
   line-height: 1;
   display: flex;
@@ -140,14 +148,11 @@ button {
   visibility: hidden;
 }
 
-/* Long woorden: smaller tiles. The vakjes stay on one row and share its width (up to 10 on a
-   phone); the tegels may wrap onto a second row. */
-.vakjes.lang { flex-wrap: nowrap; width: 100%; gap: 4px; }
+/* Long woorden: lower tiles and smaller gaps. */
+.vakjes.lang { gap: 4px; }
 .tegels.lang { gap: 6px; }
-.vakjes.lang .vakje { flex: 1 1 0; min-width: 0; max-width: 52px; padding: 0; font-size: 22px; }
 .lang .vakje, .lang .tegel { height: 56px; border-radius: 12px; }
-.tegels.lang .tegel { font-size: 28px; }
-.tegels.lang .tegel { min-width: 44px; padding: 0 6px; }
+.tegels.twee-regels .tegel { flex: 0 0 calc((var(--rij) - 6 * 6px) / 7); }
 
 /* --- dragging a tegel ------------------------------------------------- */
 /* A finger on a draggable tegel drags it instead of scrolling the page. */
@@ -328,6 +333,9 @@ button {
   gap: 14px;
   align-content: center;
 }
+/* The letterspel: three levels and their uitdaging in each row. */
+.levels.met-uitdagingen { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.levels.met-uitdagingen .level { font-size: 36px; border-radius: 20px; }
 .level {
   aspect-ratio: 1;
   border: none;
@@ -361,11 +369,10 @@ button {
 
 /* An uitdaging: a golden strip across the grid, right after its level. */
 .uitdaging-tegel {
-  grid-column: 1 / -1;
-  height: 72px;
+  aspect-ratio: 1;
   border: none;
-  border-radius: 24px;
-  background: linear-gradient(90deg, var(--goud), var(--goud-licht) 35%, var(--goud-licht) 65%, var(--goud)); /* light in the middle, so a golden sticker stands out */
+  border-radius: 20px;
+  background: radial-gradient(circle, var(--goud-licht) 45%, var(--goud)); /* light in the middle, so a golden sticker stands out */
   box-shadow: 0 6px 0 var(--goud-donker);
   display: flex;
   align-items: center;
@@ -373,8 +380,8 @@ button {
   gap: 10px;
   position: relative;
 }
-.uitdaging-tegel img { height: 56px; width: 56px; }
-.uitdaging-tegel .slot { font-size: 30px; }
+.uitdaging-tegel img { height: 70%; width: 70%; object-fit: contain; }
+.uitdaging-tegel .slot { position: absolute; font-size: 26px; } /* the lock on top of the dark sticker */
 .uitdaging-tegel.dicht { opacity: 0.55; }
 .uitdaging-tegel.dicht img { filter: brightness(0); opacity: 0.15; }
 .uitdaging-tegel.gehaald::after {
