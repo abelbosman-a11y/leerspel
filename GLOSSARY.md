@@ -1,6 +1,6 @@
 # Leerspel
 
-A Dutch spelling game for a child in groep 3 (Veilig Leren Lezen): she sees a picture and builds the matching word from tiles.
+Dutch learning games for the children of one family: a spelling game for a child in groep 3 (Veilig Leren Lezen), who sees a picture and builds the matching word from tiles, and a counting game for a younger child who cannot read yet.
 
 ## Language
 
@@ -51,7 +51,7 @@ A child who plays, with their own name and dier. A speler has separate progress 
 _Avoid_: User, profile, account
 
 **Spel**:
-One of the games a speler chooses after choosing who plays: the **letterspel** (spelling woorden from tegels), the **rekenspel** (sums), the **leesspel** (finding the foutje in a verhaaltje) or the **schrijfspel** (writing a woord without hints). Each spel has its own levels and its own stickerboek.
+One of the games a speler chooses after choosing who plays: the **letterspel** (spelling woorden from tegels), the **rekenspel** (sums), the **leesspel** (finding the foutje in a verhaaltje) the **schrijfspel** (writing a woord without hints) or the **telspel** (counting objects by tapping each one, for a child who cannot read yet). Each spel has its own progress and its own stickerboek.
 _Avoid_: Game, app, mode
 
 **Som**:
